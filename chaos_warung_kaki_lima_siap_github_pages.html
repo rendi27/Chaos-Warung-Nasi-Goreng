@@ -1,0 +1,2814 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chaos Warung Kaki Lima 3D</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- React 18 & Babel Standalone (Agar langsung jalan di GitHub Pages tanpa build step) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body, #root {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #0c0a09;
+      color: #ffffff;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .kitchen-tier-0 {
+      background-image: linear-gradient(180deg, #92400e 0%, #78350f 18%, #451a03 18.5%, #291002 100%);
+    }
+    .kitchen-tier-1 {
+      background-image: linear-gradient(180deg, #38bdf8 0%, #0284c7 18%, #1e3a8a 18.5%, #0f172a 100%);
+    }
+    .kitchen-tier-2 {
+      background-image: linear-gradient(180deg, #f5f5f4 0%, #d6d3d1 18%, #047857 18.5%, #064e3b 100%);
+    }
+    .kitchen-tier-3 {
+      background-image: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 18%, #334155 18.5%, #0f172a 100%);
+    }
+    .kitchen-tier-4 {
+      background-image: linear-gradient(180deg, #fef9c3 0%, #fde047 18%, #78350f 18.5%, #451a03 100%);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    // ========================================================================
+    // 0. INLINE SVG ICONS (RINGAN & 100% MANDIRI TANPA DEPENDENSI EKSTERNAL)
+    // ========================================================================
+
+    const IconBase = ({ className = 'w-4 h-4', children, ...props }) => (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        {...props}
+      >
+        {children}
+      </svg>
+    );
+
+    const Play = (p) => (
+      <IconBase {...p}><polygon points="6 3 20 12 6 21 6 3" /></IconBase>
+    );
+    const Volume2 = (p) => (
+      <IconBase {...p}>
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+      </IconBase>
+    );
+    const VolumeX = (p) => (
+      <IconBase {...p}>
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="22" y1="9" x2="16" y2="15" />
+        <line x1="16" y1="9" x2="22" y2="15" />
+      </IconBase>
+    );
+    const Pause = (p) => (
+      <IconBase {...p}>
+        <rect x="6" y="4" width="4" height="16" />
+        <rect x="14" y="4" width="4" height="16" />
+      </IconBase>
+    );
+    const RotateCcw = (p) => (
+      <IconBase {...p}>
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+      </IconBase>
+    );
+    const Home = (p) => (
+      <IconBase {...p}>
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline points="9 22 9 12 15 12 15 22" />
+      </IconBase>
+    );
+    const Trophy = (p) => (
+      <IconBase {...p}>
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+        <path d="M4 22h16" />
+        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+      </IconBase>
+    );
+    const Star = (p) => (
+      <IconBase {...p}>
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      </IconBase>
+    );
+    const Flame = (p) => (
+      <IconBase {...p}>
+        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+      </IconBase>
+    );
+    const CloudRain = (p) => (
+      <IconBase {...p}>
+        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+        <path d="M16 14v6" />
+        <path d="M8 14v6" />
+        <path d="M12 16v6" />
+      </IconBase>
+    );
+    const Music = (p) => (
+      <IconBase {...p}>
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+      </IconBase>
+    );
+    const BookOpen = (p) => (
+      <IconBase {...p}>
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+      </IconBase>
+    );
+    const Check = (p) => (
+      <IconBase {...p}><polyline points="20 6 9 17 4 12" /></IconBase>
+    );
+    const Lock = (p) => (
+      <IconBase {...p}>
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </IconBase>
+    );
+    const Paintbrush = (p) => (
+      <IconBase {...p}>
+        <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
+        <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
+      </IconBase>
+    );
+    const Medal = (p) => (
+      <IconBase {...p}>
+        <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
+        <path d="M11 12 5.12 2.2" />
+        <path d="m13 12 5.88-9.8" />
+        <circle cx="12" cy="17" r="5" />
+      </IconBase>
+    );
+    const Coins = (p) => (
+      <IconBase {...p}>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
+        <path d="M7 6h1v4" />
+      </IconBase>
+    );
+    const ChevronLeft = (p) => (
+      <IconBase {...p}><polyline points="15 18 9 12 15 6" /></IconBase>
+    );
+    const Eye = (p) => (
+      <IconBase {...p}>
+        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+        <circle cx="12" cy="12" r="3" />
+      </IconBase>
+    );
+    const Edit3 = (p) => (
+      <IconBase {...p}>
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+      </IconBase>
+    );
+    const XIcon = (p) => (
+      <IconBase {...p}>
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </IconBase>
+    );
+    const Trash2 = (p) => (
+      <IconBase {...p}>
+        <polyline points="3 6 5 6 21 6" />
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      </IconBase>
+    );
+    const Utensils = (p) => (
+      <IconBase {...p}>
+        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+        <path d="M7 2v20" />
+        <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+      </IconBase>
+    );
+
+    // ========================================================================
+    // 1. KONSTANTA GAME: LOKASI, BAHAN, RESEP, PELANGGAN, DEKORASI 3D & KLASEMEN
+    // ========================================================================
+
+    const LOCATIONS = [
+      {
+        id: 'gang',
+        name: 'Depan Gang',
+        subtitle: 'Santai • Pemula',
+        desc: 'Pembeli datang pelan, cocok buat hafalan resep & kumpulin modal awal.',
+        spawnMs: 5200,
+        patienceMult: 1.2,
+        chaosRate: 0.0,
+        payMult: 1.0,
+        badge: 'bg-emerald-500 text-stone-950',
+      },
+      {
+        id: 'jalan_raya',
+        name: 'Pinggir Jalan Raya',
+        subtitle: 'Ramai • Pengamen',
+        desc: 'Ojol & anak kos mulai berdatangan! Awas ada pengamen bikin pembeli nggak sabar.',
+        spawnMs: 3900,
+        patienceMult: 1.0,
+        chaosRate: 0.28,
+        payMult: 1.25,
+        badge: 'bg-amber-400 text-stone-950',
+      },
+      {
+        id: 'pasar_malam',
+        name: 'Pasar Malam',
+        subtitle: 'Chaos • Hujan & Pengamen',
+        desc: 'Jam sibuk gila-gilaan! Hujan bisa bikin tenda bocor & omzet meledak 1.6x.',
+        spawnMs: 3000,
+        patienceMult: 0.86,
+        chaosRate: 0.48,
+        payMult: 1.6,
+        badge: 'bg-rose-500 text-white',
+      },
+    ];
+
+    const DURATION_OPTIONS = [
+      { sec: 90, label: '1.5 Menit' },
+      { sec: 120, label: '2 Menit' },
+      { sec: 180, label: '3 Menit' },
+    ];
+
+    const INGREDIENTS = [
+      { id: 'nasi', label: 'Nasi', type: 'base', color: 'from-amber-100 to-amber-200 border-amber-400 text-amber-950' },
+      { id: 'mie', label: 'Mie', type: 'base', color: 'from-yellow-200 to-amber-300 border-yellow-500 text-amber-950' },
+      { id: 'telur', label: 'Telur', type: 'topping', color: 'from-orange-100 to-amber-100 border-orange-400 text-orange-950' },
+      { id: 'ayam', label: 'Ayam', type: 'topping', color: 'from-amber-200 to-orange-300 border-amber-600 text-amber-950' },
+      { id: 'pedas', label: 'Pedas', type: 'topping', color: 'from-rose-200 to-red-300 border-red-500 text-red-950' },
+    ];
+
+    const RECIPES = [
+      { id: 'nasgor_telur', name: 'Nasgor Telur', base: 'nasi', toppings: ['telur'], price: 15000 },
+      { id: 'nasgor_ayam', name: 'Nasgor Ayam', base: 'nasi', toppings: ['ayam'], price: 18000 },
+      { id: 'nasgor_pedas', name: 'Nasgor Gila', base: 'nasi', toppings: ['telur', 'pedas'], price: 21000 },
+      { id: 'nasgor_komplit', name: 'Nasgor Sultan', base: 'nasi', toppings: ['telur', 'ayam', 'pedas'], price: 27000 },
+      { id: 'mie_telur', name: 'Mie Tek-Tek', base: 'mie', toppings: ['telur'], price: 15000 },
+      { id: 'mie_ayam', name: 'Mie Goreng Ayam', base: 'mie', toppings: ['ayam'], price: 18000 },
+      { id: 'mie_pedas', name: 'Mie Setan', base: 'mie', toppings: ['ayam', 'pedas'], price: 22000 },
+      { id: 'es_teh', name: 'Es Teh Manis', isDrink: true, base: null, toppings: [], price: 6000 },
+    ];
+
+    const CUSTOMER_TYPES = [
+      { id: 'ojol', name: 'Bang Ojol', tag: 'BUNGKUS CEPAT!', patience: 22, tipMult: 1.2, skin: '#c68642', shirt: '#16a34a', hat: 'helmet' },
+      { id: 'anakkos', name: 'Anak Kos', tag: 'PORSI HEMAT', patience: 28, tipMult: 1.0, skin: '#e0ac69', shirt: '#2563eb', hat: 'glasses' },
+      { id: 'ibu', name: 'Ibu Komplek', tag: 'KARET DUA YA!', patience: 24, tipMult: 1.3, skin: '#f1c27d', shirt: '#db2777', hat: 'hijab' },
+      { id: 'bos', name: 'Pak Bos', tag: 'TIP GEDE!', patience: 20, tipMult: 1.75, skin: '#d49a6a', shirt: '#1e293b', hat: 'peci' },
+    ];
+
+    const DECOR_CATEGORIES = [
+      {
+        id: 'gerobak',
+        label: 'Gerobak & Dapur',
+        title: 'Pilih Gerobak, Etalase RM, atau Open Kitchen',
+        items: [
+          { name: 'Gerobak Kayu Lusuh', cost: 0, perk: 'Masak 100%', pts: 0 },
+          { name: 'Gerobak Biru Klasik', cost: 45000, perk: 'Masak +12% Cepat', pts: 120 },
+          { name: 'Etalase Kaca Rumah Makan', cost: 95000, perk: 'Masak +24% Cepat', pts: 240 },
+          { name: 'Dapur Stainless LED', cost: 165000, perk: 'Masak +36% Cepat', pts: 380 },
+          { name: 'Open Kitchen Sultan', cost: 340000, perk: 'Masak +50% Cepat', pts: 750 },
+        ],
+      },
+      {
+        id: 'meja',
+        label: 'Meja & Kursi',
+        title: 'Pilih Lesehan, Meja Rumah Makan, hingga Sofa VIP',
+        items: [
+          { name: 'Lesehan Tikar Lipat', cost: 0, perk: 'Bonus Tip 100%', pts: 0 },
+          { name: 'Meja Merah & Bangku', cost: 40000, perk: 'Bonus Tip +12%', pts: 100 },
+          { name: 'Meja RM & Kursi Sender', cost: 85000, perk: 'Bonus Tip +25%', pts: 220 },
+          { name: 'Meja Kayu Cafe', cost: 150000, perk: 'Bonus Tip +38%', pts: 340 },
+          { name: 'Meja Marmer & Sofa VIP', cost: 320000, perk: 'Bonus Tip +55%', pts: 700 },
+        ],
+      },
+      {
+        id: 'tenda',
+        label: 'Tenda & Atap',
+        title: 'Beli Tenda, Atap Genteng RM, atau Plafon Mewah',
+        items: [
+          { name: 'Terpal Biru Tambalan', cost: 0, perk: 'Kesabaran 100%', pts: 0 },
+          { name: 'Tenda Merah-Kuning', cost: 50000, perk: 'Kesabaran +10%', pts: 140 },
+          { name: 'Atap Genteng Rumah Makan', cost: 110000, perk: 'Kesabaran +20%', pts: 280 },
+          { name: 'Kanopi Cafe & Lampu', cost: 185000, perk: 'Kesabaran +30%', pts: 420 },
+          { name: 'Plafon Kayu & Chandelier', cost: 400000, perk: 'Kesabaran +42%', pts: 800 },
+        ],
+      },
+      {
+        id: 'bangunan',
+        label: 'Bangunan RM',
+        title: 'Upgrade Bangunan Rumah Makan & Restoran',
+        items: [
+          { name: 'Pinggir Jalan Kosong', cost: 0, perk: 'Warung Kaki Lima', pts: 0 },
+          { name: 'Warteg / RM Sederhana', cost: 75000, perk: '+220 Poin Klasemen', pts: 220 },
+          { name: 'RM Padang Atap Gonjong', cost: 155000, perk: '+400 Poin Klasemen', pts: 400 },
+          { name: 'Pendopo Joglo Jawa', cost: 230000, perk: '+580 Poin Klasemen', pts: 580 },
+          { name: 'Ruko Bata Cafe 2 Lt', cost: 330000, perk: '+780 Poin Klasemen', pts: 780 },
+          { name: 'Restoran Sultan Megah', cost: 550000, perk: '+1.300 Poin Klasemen', pts: 1300 },
+        ],
+      },
+      {
+        id: 'spanduk',
+        label: 'Spanduk',
+        title: 'Pilih Spanduk & Papan Nama',
+        items: [
+          { name: 'Kardus Spidol', cost: 0, perk: 'Papan Sederhana', pts: 0 },
+          { name: 'Spanduk Tenda Menyala', cost: 35000, perk: '+120 Poin Klasemen', pts: 120 },
+          { name: 'Neon Box Rumah Makan', cost: 110000, perk: '+300 Poin Klasemen', pts: 300 },
+          { name: 'Papan Emas Bintang 5', cost: 290000, perk: '+680 Poin Klasemen', pts: 680 },
+        ],
+      },
+    ];
+
+    const RIVAL_PLAYERS = [
+      { id: 'r1', name: 'Chef Bang Jaya', city: 'Jakarta Selatan', points: 4850, stars: 5, warung: 'Restoran Sultan' },
+      { id: 'r2', name: 'Teh Nia Nasgor', city: 'Bandung', points: 3620, stars: 4, warung: 'Rumah Makan Besar' },
+      { id: 'r3', name: 'Cak Budi Tek-Tek', city: 'Surabaya', points: 2490, stars: 4, warung: 'Rumah Makan Besar' },
+      { id: 'r4', name: 'Bang Udin Wok', city: 'Bogor', points: 1650, stars: 3, warung: 'Rumah Makan Lokal' },
+      { id: 'r5', name: 'Mbak Sari Warteg', city: 'Yogyakarta', points: 980, stars: 2, warung: 'Warung Tenda' },
+      { id: 'r6', name: 'Kang Dedi Malam', city: 'Bekasi', points: 420, stars: 1, warung: 'Warung Kaki Lima' },
+    ];
+
+    const STORAGE_KEY = 'chaos_warung_3d_v3';
+
+    const DEFAULT_PROFILE = {
+      playerName: 'BANG JAYA',
+      level: 1,
+      xp: 0,
+      cash: 120000,
+      totalOmzet: 0,
+      points: 150,
+      shiftsPlayed: 0,
+      decor: { gerobak: 0, meja: 0, tenda: 0, bangunan: 0, spanduk: 0 },
+      ownedDecor: { gerobak: [0], meja: [0], tenda: [0], bangunan: [0], spanduk: [0] },
+    };
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return DEFAULT_PROFILE;
+        const parsed = JSON.parse(raw);
+        return {
+          ...DEFAULT_PROFILE,
+          ...parsed,
+          decor: { ...DEFAULT_PROFILE.decor, ...(parsed.decor || {}) },
+          ownedDecor: { ...DEFAULT_PROFILE.ownedDecor, ...(parsed.ownedDecor || {}) },
+        };
+      } catch (e) {
+        return DEFAULT_PROFILE;
+      }
+    }
+
+    function getTitleForLevel(level) {
+      if (level >= 15) return 'Sultan Kuliner Nusantara';
+      if (level >= 10) return 'Juragan Restoran';
+      if (level >= 6) return 'Bos Rumah Makan';
+      if (level >= 3) return 'Jagoan Wajan';
+      return 'Anak Magang Gerobak';
+    }
+
+    function getWarungRank(decor = {}) {
+      const sum = (decor.gerobak || 0) + (decor.meja || 0) + (decor.tenda || 0) + (decor.bangunan || 0) + (decor.spanduk || 0);
+      if (sum >= 16) return { label: 'Restoran Sultan', stars: 5, badge: 'bg-yellow-400 text-stone-950' };
+      if (sum >= 11) return { label: 'Rumah Makan Besar', stars: 4, badge: 'bg-emerald-400 text-stone-950' };
+      if (sum >= 6) return { label: 'Rumah Makan Lokal', stars: 3, badge: 'bg-amber-400 text-stone-950' };
+      if (sum >= 2) return { label: 'Warung Tenda', stars: 2, badge: 'bg-orange-400 text-stone-950' };
+      return { label: 'Warung Kaki Lima', stars: 1, badge: 'bg-stone-600 text-stone-100' };
+    }
+
+    function formatRp(num) {
+      return `Rp${Math.max(0, Math.round(num)).toLocaleString('id-ID')}`;
+    }
+
+    function matchDish(plate, recipe) {
+      if (!plate || !recipe || recipe.isDrink) return false;
+      if (plate.base !== recipe.base) return false;
+      if (plate.toppings.length !== recipe.toppings.length) return false;
+      const a = [...plate.toppings].sort().join(',');
+      const b = [...recipe.toppings].sort().join(',');
+      return a === b;
+    }
+
+    // ========================================================================
+    // 2. WEB AUDIO API SFX ENGINE
+    // ========================================================================
+
+    class WarungSFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      ensure() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+      }
+      tone(freq, dur, type = 'sine', vol = 0.12, endFreq = null) {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+          g.gain.setValueAtTime(vol, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        } catch (e) {}
+      }
+      click() { this.tone(520, 0.05, 'triangle', 0.08, 760); }
+      sizzle() { this.tone(240, 0.12, 'sawtooth', 0.05, 160); }
+      ding() {
+        this.tone(880, 0.14, 'sine', 0.12);
+        setTimeout(() => this.tone(1320, 0.18, 'sine', 0.12), 80);
+      }
+      cash() {
+        this.tone(1046, 0.08, 'triangle', 0.14);
+        setTimeout(() => this.tone(1568, 0.2, 'triangle', 0.14), 70);
+      }
+      upgrade() {
+        [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => this.tone(n, 0.18, 'triangle', 0.14), i * 75));
+      }
+      error() { this.tone(190, 0.18, 'sawtooth', 0.12, 110); }
+      burn() { this.tone(140, 0.25, 'square', 0.1, 80); }
+    }
+    const sfx = new WarungSFX();
+
+    // ========================================================================
+    // 3. THREE.JS 3D SCENE: WARUNG TENDA & RUMAH MAKAN MALAM HARI
+    // ========================================================================
+
+    function makeCanvasTex(THREE, w, h, drawFn) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function Warung3DScene({
+      threeReady,
+      decor,
+      playerName = 'BANG JAYA',
+      cameraPreset = 'lobby',
+      isRaining = false,
+      interactive = true,
+      className = '',
+    }) {
+      const mountRef = useRef(null);
+      const dragRef = useRef({ down: false, x: 0, yaw: 0, pitch: 0 });
+
+      useEffect(() => {
+        if (!threeReady || !mountRef.current || !window.THREE) return;
+        const THREE = window.THREE;
+        const el = mountRef.current;
+
+        const gerobakTier = decor?.gerobak || 0;
+        const mejaTier = decor?.meja || 0;
+        const tendaTier = decor?.tenda || 0;
+        const bangunanTier = decor?.bangunan || 0;
+        const spandukTier = decor?.spanduk || 0;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070b1a);
+        scene.fog = new THREE.FogExp2(0x070b1a, 0.022);
+
+        const camera = new THREE.PerspectiveCamera(40, el.clientWidth / Math.max(1, el.clientHeight), 0.1, 140);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(el.clientWidth, el.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = tendaTier === 0 ? 0.94 : tendaTier >= 4 ? 1.24 : 1.12;
+        el.innerHTML = '';
+        el.appendChild(renderer.domElement);
+
+        // 1. NIGHT SKY STARS + AMBIENT MOONLIGHT
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = [];
+        for (let i = 0; i < 240; i++) {
+          starPos.push((Math.random() - 0.5) * 90, 8 + Math.random() * 28, -14 - Math.random() * 38);
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+        const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfef9c3, size: 0.22 }));
+        scene.add(stars);
+
+        scene.add(new THREE.HemisphereLight(0x3b4d7a, 0x181310, 0.55));
+        const moon = new THREE.DirectionalLight(0x93c5fd, 0.45);
+        moon.position.set(-10, 18, 10);
+        scene.add(moon);
+
+        // 2. ROAD, SIDEWALK & TERRACE
+        const road = new THREE.Mesh(
+          new THREE.PlaneGeometry(54, 24),
+          new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.92 })
+        );
+        road.rotation.x = -Math.PI / 2;
+        road.position.z = 8;
+        road.receiveShadow = true;
+        scene.add(road);
+
+        const sidewalk = new THREE.Mesh(
+          new THREE.BoxGeometry(44, 0.26, 9.5),
+          new THREE.MeshStandardMaterial({
+            color: bangunanTier === 5 ? 0x292524 : bangunanTier === 3 ? 0x7c2d12 : bangunanTier === 1 || bangunanTier === 2 ? 0xd6d3d1 : 0x57534e,
+            roughness: bangunanTier === 5 || bangunanTier === 1 || bangunanTier === 2 ? 0.35 : 0.88,
+          })
+        );
+        sidewalk.position.set(0, 0.13, -0.4);
+        sidewalk.receiveShadow = true;
+        scene.add(sidewalk);
+
+        if (bangunanTier >= 1) {
+          const tileTex = makeCanvasTex(THREE, 256, 256, (ctx, w, h) => {
+            ctx.fillStyle = bangunanTier === 5 ? '#fefce8' : bangunanTier === 3 ? '#9a3412' : '#f5f5f4';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = bangunanTier === 5 ? '#eab308' : 'rgba(0,0,0,0.18)';
+            ctx.lineWidth = 4;
+            for (let i = 0; i <= w; i += 64) {
+              ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+            }
+          });
+          tileTex.wrapS = THREE.RepeatWrapping;
+          tileTex.wrapT = THREE.RepeatWrapping;
+          tileTex.repeat.set(6, 4);
+          const terrace = new THREE.Mesh(
+            new THREE.BoxGeometry(11.6, 0.08, 6.4),
+            new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.32 })
+          );
+          terrace.position.set(0.6, 0.28, -0.4);
+          terrace.receiveShadow = true;
+          scene.add(terrace);
+        }
+
+        const curb = new THREE.Mesh(
+          new THREE.BoxGeometry(44, 0.28, 0.35),
+          new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.85 })
+        );
+        curb.position.set(0, 0.14, 4.35);
+        scene.add(curb);
+
+        // 3. SILHOUETTE NEIGHBOR RUKOS
+        const rukoMat = new THREE.MeshStandardMaterial({ color: 0x161722, roughness: 0.92 });
+        const rukoLeft = new THREE.Mesh(new THREE.BoxGeometry(9, 10, 7), rukoMat);
+        rukoLeft.position.set(-10.5, 5, -5.2);
+        const rukoRight = new THREE.Mesh(new THREE.BoxGeometry(10, 9.5, 7), rukoMat);
+        rukoRight.position.set(11.2, 4.75, -5.2);
+        scene.add(rukoLeft, rukoRight);
+
+        // 4. BANGUNAN RUMAH MAKAN & RESTORAN (6 VARIASI)
+        const warungGroup = new THREE.Group();
+        scene.add(warungGroup);
+
+        if (bangunanTier === 0) {
+          const fence = new THREE.Mesh(
+            new THREE.BoxGeometry(11.2, 2.2, 0.2),
+            new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.92 })
+          );
+          fence.position.set(0.6, 1.35, -3.6);
+          warungGroup.add(fence);
+        } else if (bangunanTier === 1) {
+          const rmWallTex = makeCanvasTex(THREE, 512, 256, (ctx, w, h) => {
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(0, 0, w, h * 0.62);
+            ctx.fillStyle = '#10b981';
+            ctx.fillRect(0, h * 0.62, w, h * 0.38);
+            ctx.fillStyle = '#047857';
+            ctx.fillRect(0, h * 0.60, w, 8);
+          });
+          const bldg = new THREE.Mesh(
+            new THREE.BoxGeometry(11.4, 4.3, 3.2),
+            new THREE.MeshStandardMaterial({ map: rmWallTex, roughness: 0.78 })
+          );
+          bldg.position.set(0.6, 2.4, -4.8);
+          bldg.receiveShadow = true;
+          warungGroup.add(bldg);
+
+          const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.8, 0.14), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          doorFrame.position.set(-1.6, 1.7, -3.22);
+          const doorGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.5), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
+          doorGlass.position.set(-1.6, 1.7, -3.14);
+          warungGroup.add(doorFrame, doorGlass);
+
+          [1.8, 4.3].forEach((wx) => {
+            const wFrame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.5, 0.14), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+            wFrame.position.set(wx, 2.35, -3.22);
+            const wGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.25), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+            wGlass.position.set(wx, 2.35, -3.14);
+            warungGroup.add(wFrame, wGlass);
+          });
+
+          const genteng = new THREE.Mesh(
+            new THREE.BoxGeometry(12.2, 0.3, 4.2),
+            new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.8 })
+          );
+          genteng.position.set(0.6, 4.65, -4.6);
+          genteng.rotation.x = 0.2;
+          warungGroup.add(genteng);
+
+          const ac = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.4), new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.5 }));
+          ac.position.set(-4.3, 3.4, -3.05);
+          warungGroup.add(ac);
+        } else if (bangunanTier === 2) {
+          const padangWall = new THREE.Mesh(
+            new THREE.BoxGeometry(11.8, 4.6, 3.4),
+            new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.65 })
+          );
+          padangWall.position.set(0.6, 2.55, -4.8);
+          padangWall.receiveShadow = true;
+          warungGroup.add(padangWall);
+
+          const redTrim = new THREE.Mesh(new THREE.BoxGeometry(12.0, 0.5, 3.6), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 }));
+          redTrim.position.set(0.6, 4.75, -4.8);
+          const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(12.1, 0.18, 3.65), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.75, roughness: 0.25 }));
+          goldTrim.position.set(0.6, 4.45, -4.8);
+          warungGroup.add(redTrim, goldTrim);
+
+          const gonjongMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.55, metalness: 0.2 });
+          const midRoof = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.1, 3.2), gonjongMat);
+          midRoof.position.set(0.6, 5.4, -4.8);
+          warungGroup.add(midRoof);
+
+          [-4.6, 5.8].forEach((gx, idx) => {
+            const horn = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.4, 4), gonjongMat);
+            horn.position.set(gx, 6.7, -4.8);
+            horn.rotation.z = idx === 0 ? 0.35 : -0.35;
+            horn.rotation.y = Math.PI / 4;
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8 }));
+            tip.position.set(gx + (idx === 0 ? -0.58 : 0.58), 8.3, -4.8);
+            tip.rotation.z = idx === 0 ? 0.35 : -0.35;
+            warungGroup.add(horn, tip);
+          });
+
+          [-2.5, 0.6, 3.7].forEach((wx) => {
+            const gWin = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.7), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+            gWin.position.set(wx, 2.1, -3.08);
+            warungGroup.add(gWin);
+          });
+        } else if (bangunanTier === 3) {
+          const jogloWall = new THREE.Mesh(
+            new THREE.BoxGeometry(11.6, 4.0, 3.2),
+            new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })
+          );
+          jogloWall.position.set(0.6, 2.25, -4.9);
+          warungGroup.add(jogloWall);
+
+          [-2.4, 0.6, 3.6].forEach((wx) => {
+            const jWin = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.3), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
+            jWin.position.set(wx, 2.0, -3.28);
+            warungGroup.add(jWin);
+          });
+
+          const jatiMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.78 });
+          [-4.2, -1.0, 2.2, 5.4].forEach((px) => {
+            const p = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.1, 0.32), jatiMat);
+            p.position.set(px, 2.3, -3.15);
+            warungGroup.add(p);
+          });
+
+          const tileRoofMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.75 });
+          const lowerPyramid = new THREE.Mesh(new THREE.ConeGeometry(8.2, 2.2, 4), tileRoofMat);
+          lowerPyramid.rotation.y = Math.PI / 4;
+          lowerPyramid.position.set(0.6, 5.2, -4.7);
+          const upperPyramid = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.4, 4), tileRoofMat);
+          upperPyramid.rotation.y = Math.PI / 4;
+          upperPyramid.position.set(0.6, 7.1, -4.7);
+          warungGroup.add(lowerPyramid, upperPyramid);
+        } else if (bangunanTier === 4) {
+          const brickTex = makeCanvasTex(THREE, 512, 512, (ctx, w, h) => {
+            ctx.fillStyle = '#9a3412';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(255,237,213,0.35)';
+            ctx.lineWidth = 3;
+            for (let y = 0; y < h; y += 28) {
+              ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+              for (let x = (y % 56 === 0 ? 0 : 28); x < w; x += 56) {
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 28); ctx.stroke();
+              }
+            }
+          });
+          const ruko = new THREE.Mesh(
+            new THREE.BoxGeometry(11.8, 7.2, 3.6),
+            new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.82 })
+          );
+          ruko.position.set(0.6, 3.85, -5.1);
+          ruko.receiveShadow = true;
+          warungGroup.add(ruko);
+
+          [-2.6, 0.6, 3.8].forEach((wx) => {
+            const w1 = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+            w1.position.set(wx, 2.0, -3.28);
+            const w2 = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.7), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
+            w2.position.set(wx, 5.4, -3.28);
+            warungGroup.add(w1, w2);
+          });
+          const balcony = new THREE.Mesh(
+            new THREE.BoxGeometry(11.8, 0.2, 1.1),
+            new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.7 })
+          );
+          balcony.position.set(0.6, 4.1, -3.2);
+          warungGroup.add(balcony);
+        } else {
+          const marbleTex = makeCanvasTex(THREE, 512, 512, (ctx, w, h) => {
+            ctx.fillStyle = '#064e3b';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(12, 12, w - 24, h - 24);
+            ctx.strokeRect(12, h / 2, w - 24, 4);
+          });
+          const palace = new THREE.Mesh(
+            new THREE.BoxGeometry(12.6, 8.2, 4.2),
+            new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.28, metalness: 0.3 })
+          );
+          palace.position.set(0.6, 4.35, -5.3);
+          palace.receiveShadow = true;
+          warungGroup.add(palace);
+
+          const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 });
+          [-4.8, -1.2, 2.4, 6.0].forEach((px) => {
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 8.0, 12), goldMat);
+            pillar.position.set(px, 4.25, -3.15);
+            warungGroup.add(pillar);
+          });
+
+          [-3.0, 0.6, 4.2].forEach((wx) => {
+            [2.2, 5.8].forEach((wy) => {
+              const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.1), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
+              glass.position.set(wx, wy, -3.18);
+              warungGroup.add(glass);
+            });
+          });
+
+          const crown = new THREE.Mesh(new THREE.BoxGeometry(13.0, 0.45, 4.6), goldMat);
+          crown.position.set(0.6, 8.55, -5.3);
+          warungGroup.add(crown);
+        }
+
+        // 5. TENDA, ATAP GENTENG RM, ATAU PLAFON MEWAH
+        const awningTex = makeCanvasTex(THREE, 512, 256, (ctx, w, h) => {
+          if (tendaTier === 0) {
+            ctx.fillStyle = '#1e3a8a';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(40, 30, 160, 90);
+            ctx.fillStyle = '#52525b';
+            ctx.fillRect(280, 100, 150, 80);
+          } else if (tendaTier === 1) {
+            const sw = w / 12;
+            for (let i = 0; i < 12; i++) {
+              ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#facc15';
+              ctx.fillRect(i * sw, 0, sw, h);
+            }
+          } else if (tendaTier === 2) {
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 4;
+            for (let y = 0; y < h; y += 28) {
+              ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+            for (let x = 0; x < w; x += 36) {
+              ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+          } else if (tendaTier === 3) {
+            ctx.fillStyle = '#292524';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 6;
+            for (let x = 0; x < w; x += 64) {
+              ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+          } else {
+            ctx.fillStyle = '#064e3b';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(10, 10, w - 20, h - 20);
+          }
+        });
+
+        const roofMat = new THREE.MeshStandardMaterial({
+          map: awningTex,
+          roughness: tendaTier >= 3 ? 0.28 : 0.78,
+          metalness: tendaTier === 4 ? 0.35 : 0.06,
+          side: THREE.DoubleSide,
+        });
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(11.0, tendaTier === 2 ? 0.24 : 0.14, 5.9), roofMat);
+        roof.position.set(0.6, 3.88, -0.6);
+        roof.rotation.x = tendaTier >= 3 ? 0.06 : 0.15;
+        roof.castShadow = true;
+        warungGroup.add(roof);
+
+        const valance = new THREE.Mesh(
+          new THREE.BoxGeometry(11.0, tendaTier === 2 ? 0.28 : 0.42, 0.12),
+          tendaTier === 2 ? new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 }) : roofMat
+        );
+        valance.position.set(0.6, tendaTier >= 3 ? 3.62 : 3.24, 2.25);
+        warungGroup.add(valance);
+
+        const poleMat = new THREE.MeshStandardMaterial({
+          color: tendaTier === 4 ? 0xfacc15 : tendaTier === 2 ? 0xe7e5e4 : tendaTier === 3 ? 0x292524 : 0x94a3b8,
+          metalness: tendaTier === 4 ? 0.85 : tendaTier === 2 ? 0.05 : 0.6,
+          roughness: 0.35,
+        });
+        [[-4.5, 2.15], [0.4, 2.15], [5.7, 2.15], [-4.5, -3.2], [5.7, -3.2]].forEach(([px, pz]) => {
+          const pole = tendaTier === 2
+            ? new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.55, 0.24), poleMat)
+            : new THREE.Mesh(new THREE.CylinderGeometry(tendaTier === 4 ? 0.13 : 0.07, tendaTier === 4 ? 0.15 : 0.07, 3.55, 10), poleMat);
+          pole.position.set(px, 1.9, pz);
+          pole.castShadow = true;
+          warungGroup.add(pole);
+        });
+
+        const warmLight1 = new THREE.PointLight(
+          tendaTier === 0 ? 0xfdba74 : 0xfff1c9,
+          tendaTier === 0 ? 1.5 : tendaTier === 4 ? 3.4 : 2.6,
+          16
+        );
+        warmLight1.position.set(1.5, 3.2, 0.2);
+        warmLight1.castShadow = true;
+        warungGroup.add(warmLight1);
+
+        const warmLight2 = new THREE.PointLight(0xffd080, tendaTier === 0 ? 0.9 : 2.1, 13);
+        warmLight2.position.set(-2.8, 2.9, 0.4);
+        warungGroup.add(warmLight2);
+
+        if (tendaTier === 4) {
+          const chand = new THREE.Group();
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.055, 8, 20), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.15 }));
+          ring.rotation.x = Math.PI / 2;
+          chand.add(ring);
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
+            b.position.set(Math.cos(a) * 0.78, 0.08, Math.sin(a) * 0.78);
+            chand.add(b);
+          }
+          chand.position.set(2.2, 3.25, 0.2);
+          warungGroup.add(chand);
+        } else if (tendaTier === 3) {
+          [0.6, 2.3, 4.0].forEach((lx) => {
+            const shade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.24, 12), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.5 }));
+            shade.position.set(lx, 3.28, 0.5);
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+            bulb.position.set(lx, 3.14, 0.5);
+            warungGroup.add(shade, bulb);
+          });
+        } else if (tendaTier === 2 || tendaTier === 1) {
+          const tube = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.09, 0.14), new THREE.MeshBasicMaterial({ color: 0xfffbeb }));
+          tube.position.set(1.9, 3.38, 0.6);
+          warungGroup.add(tube);
+        } else {
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
+          bulb.position.set(1.5, 3.1, 0.4);
+          warungGroup.add(bulb);
+        }
+
+        // 6. SPANDUK & PAPAN NAMA
+        const bannerTex = makeCanvasTex(THREE, 512, 128, (ctx, w, h) => {
+          if (spandukTier === 0) {
+            ctx.fillStyle = '#a16207';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(6, 6, w - 12, h - 12);
+            ctx.fillStyle = '#1c1917';
+            ctx.font = 'bold 42px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`NASGOR ${playerName}`, w / 2, 78);
+          } else if (spandukTier === 1) {
+            ctx.fillStyle = '#fffbeb';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(6, 6, w - 12, h - 12);
+            ctx.fillStyle = '#dc2626';
+            ctx.font = '900 44px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`WARUNG ${playerName}`, w / 2, 72);
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText('NASI GORENG • MIE TEK-TEK • ES TEH', w / 2, 108);
+          } else if (spandukTier === 2) {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(6, 6, w - 12, h - 12);
+            ctx.fillStyle = '#facc15';
+            ctx.font = '900 44px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`RM. ${playerName}`, w / 2, 74);
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText('RUMAH MAKAN SPESIAL NUSANTARA', w / 2, 108);
+          } else {
+            ctx.fillStyle = '#064e3b';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(6, 6, w - 12, h - 12);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 42px serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`★ RESTORAN ${playerName} ★`, w / 2, 74);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 18px sans-serif';
+            ctx.fillText('KULINER BINTANG 5 • SEJAK 2026', w / 2, 108);
+          }
+        });
+
+        const bannerMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(6.6, 1.15, 0.16),
+          spandukTier >= 1
+            ? new THREE.MeshBasicMaterial({ map: bannerTex })
+            : new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.9 })
+        );
+        bannerMesh.position.set(1.3, 2.72, 2.28);
+        warungGroup.add(bannerMesh);
+
+        // 7. GEROBAK, ETALASE RUMAH MAKAN, ATAU OPEN KITCHEN
+        const gerobak = new THREE.Group();
+        gerobak.position.set(-2.6, 0.26, 0.6);
+        warungGroup.add(gerobak);
+
+        const cartTex = makeCanvasTex(THREE, 256, 128, (ctx, w, h) => {
+          ctx.fillStyle = gerobakTier === 0 ? '#6b4423' : gerobakTier === 1 ? '#0369a1' : gerobakTier === 2 ? '#e7e5e4' : gerobakTier === 3 ? '#cbd5e1' : '#064e3b';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = gerobakTier === 4 ? '#facc15' : gerobakTier === 3 ? '#0f172a' : gerobakTier === 2 ? '#059669' : '#fef08a';
+          ctx.fillRect(10, 14, w - 20, 44);
+          ctx.fillStyle = gerobakTier === 3 ? '#38bdf8' : gerobakTier === 2 ? '#ffffff' : '#b91c1c';
+          ctx.font = '900 26px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(gerobakTier === 4 ? 'CHEF KITCHEN' : gerobakTier === 2 ? 'RUMAH MAKAN' : 'NASI GORENG', w / 2, 45);
+          ctx.fillStyle = gerobakTier === 2 || gerobakTier === 3 ? '#1c1917' : '#ffffff';
+          ctx.font = 'bold 18px sans-serif';
+          ctx.fillText(gerobakTier === 4 ? 'VIP WOK STATION' : gerobakTier === 2 ? 'MASAKAN HANGAT' : 'ENAK • GURIH • NIKMAT', w / 2, 95);
+        });
+
+        const cartBody = new THREE.Mesh(
+          new THREE.BoxGeometry(gerobakTier >= 2 ? 2.95 : 2.5, 1.18, 1.2),
+          new THREE.MeshStandardMaterial({
+            map: cartTex,
+            roughness: gerobakTier >= 2 ? 0.25 : 0.78,
+            metalness: gerobakTier === 3 ? 0.75 : gerobakTier === 4 ? 0.35 : 0.08,
+          })
+        );
+        cartBody.position.y = 0.85;
+        cartBody.castShadow = true;
+        gerobak.add(cartBody);
+
+        if (gerobakTier === 4) {
+          const mTop = new THREE.Mesh(
+            new THREE.BoxGeometry(3.25, 0.14, 1.32),
+            new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.2, metalness: 0.15 })
+          );
+          mTop.position.y = 1.5;
+          gerobak.add(mTop);
+          const hood = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 0.4, 1.1),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 })
+          );
+          hood.position.set(0, 2.75, 0);
+          gerobak.add(hood);
+        } else if (gerobakTier === 2) {
+          const rmGlass = new THREE.Mesh(
+            new THREE.BoxGeometry(2.0, 1.15, 0.95),
+            new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.36, roughness: 0.1, metalness: 0.3 })
+          );
+          rmGlass.position.set(0.35, 2.02, 0);
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.05, 0.85), new THREE.MeshStandardMaterial({ color: 0xd6d3d1 }));
+          shelf.position.set(0.35, 1.95, 0);
+          [-0.1, 0.4, 0.9].forEach((lx) => {
+            const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+            bowl.position.set(lx, 2.04, 0);
+            gerobak.add(bowl);
+          });
+          gerobak.add(rmGlass, shelf);
+        } else {
+          const glassCase = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 0.95, 0.95),
+            new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.35, roughness: 0.1, metalness: 0.3 })
+          );
+          glassCase.position.set(0.45, 1.9, 0);
+          gerobak.add(glassCase);
+
+          if (gerobakTier === 3) {
+            const led = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            led.position.set(0, 1.45, 0.62);
+            gerobak.add(led);
+          } else {
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.8 });
+            [-0.85, 0.85].forEach((wx) => {
+              const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 16), wheelMat);
+              wheel.position.set(wx, 0.35, 0.64);
+              gerobak.add(wheel);
+            });
+          }
+        }
+
+        // Wajan & Api Menyala + Uap Masakan
+        const wok = new THREE.Mesh(
+          new THREE.SphereGeometry(0.36, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
+          new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide })
+        );
+        wok.position.set(-0.75, 1.62, 0);
+        gerobak.add(wok);
+
+        const flame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.18, 0.34, 8),
+          new THREE.MeshBasicMaterial({ color: 0xf97316 })
+        );
+        flame.position.set(-0.75, 1.45, 0);
+        gerobak.add(flame);
+
+        const steamBalls = [];
+        for (let i = 0; i < 6; i++) {
+          const sb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.12 + Math.random() * 0.08, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 })
+          );
+          sb.position.set(-0.75 + (Math.random() - 0.5) * 0.25, 1.7 + i * 0.22, (Math.random() - 0.5) * 0.2);
+          gerobak.add(sb);
+          steamBalls.push(sb);
+        }
+
+        // 8. MEJA & KURSI + SEATED 3D CUSTOMERS
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.85 });
+        const tikarTex = makeCanvasTex(THREE, 256, 128, (ctx, w, h) => {
+          const cols = ['#ef4444', '#facc15', '#22c55e', '#3b82f6'];
+          for (let i = 0; i < 12; i++) {
+            ctx.fillStyle = cols[i % cols.length];
+            ctx.fillRect(0, (i * h) / 12, w, h / 12 + 1);
+          }
+        });
+
+        const buildDiningSet = (tx, tz) => {
+          const g = new THREE.Group();
+          if (mejaTier === 0) {
+            const mat = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.0), new THREE.MeshStandardMaterial({ map: tikarTex, roughness: 0.9 }));
+            mat.rotation.x = -Math.PI / 2;
+            mat.position.set(0, 0.02, 0.35);
+            g.add(mat);
+            const lowTop = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.07, 0.85), woodMat);
+            lowTop.position.y = 0.38;
+            lowTop.castShadow = true;
+            g.add(lowTop);
+            [[-0.85, -0.32], [0.85, -0.32], [-0.85, 0.32], [0.85, 0.32]].forEach(([lx, lz]) => {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.06), woodMat);
+              leg.position.set(lx, 0.19, lz);
+              g.add(leg);
+            });
+          } else {
+            const topColor = mejaTier === 1 ? 0xdc2626 : mejaTier === 2 ? 0xf5f5f4 : mejaTier === 3 ? 0x78350f : 0xfefce8;
+            const legMat = mejaTier === 4
+              ? new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 })
+              : mejaTier === 3
+                ? new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.6, roughness: 0.4 })
+                : woodMat;
+            const top = new THREE.Mesh(
+              new THREE.BoxGeometry(2.4, 0.1, 1.05),
+              new THREE.MeshStandardMaterial({ color: topColor, roughness: mejaTier === 4 || mejaTier === 2 ? 0.22 : 0.5 })
+            );
+            top.position.y = 0.85;
+            top.castShadow = true;
+            top.receiveShadow = true;
+            g.add(top);
+
+            [[-1.0, -0.38], [1.0, -0.38], [-1.0, 0.38], [1.0, 0.38]].forEach(([lx, lz]) => {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, 0.08), legMat);
+              leg.position.set(lx, 0.425, lz);
+              g.add(leg);
+            });
+
+            if (mejaTier === 1) {
+              const bench = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.09, 0.42), woodMat);
+              bench.position.set(0, 0.46, 0.82);
+              bench.castShadow = true;
+              g.add(bench);
+              [-0.88, 0.88].forEach((bx) => {
+                const bl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.46, 0.36), woodMat);
+                bl.position.set(bx, 0.23, 0.82);
+                g.add(bl);
+              });
+            } else if (mejaTier === 2) {
+              const chairMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.55 });
+              [-0.75, 0, 0.75].forEach((cx) => {
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.42), chairMat);
+                seat.position.set(cx, 0.46, 0.82);
+                const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.07), chairMat);
+                back.position.set(cx, 0.68, 1.0);
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.46, 8), new THREE.MeshStandardMaterial({ color: 0x9ca3af }));
+                leg.position.set(cx, 0.23, 0.82);
+                g.add(seat, back, leg);
+              });
+              const kecap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0x1c1917 }));
+              kecap.position.set(0.55, 1.01, -0.1);
+              const tissue = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.14), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+              tissue.position.set(0.25, 0.95, -0.15);
+              g.add(kecap, tissue);
+            } else if (mejaTier === 3) {
+              [-0.75, 0, 0.75].forEach((cx) => {
+                const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 12), woodMat);
+                seat.position.set(cx, 0.48, 0.82);
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.48, 8), legMat);
+                post.position.set(cx, 0.24, 0.82);
+                g.add(seat, post);
+              });
+            } else {
+              const velvet = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.7 });
+              const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.36, 0.56), velvet);
+              sofaSeat.position.set(0, 0.28, 0.84);
+              const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.45, 0.14), velvet);
+              sofaBack.position.set(0, 0.62, 1.08);
+              const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.18, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+              candle.position.set(0.35, 0.99, 0);
+              g.add(sofaSeat, sofaBack, candle);
+            }
+
+            const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.04, 12), new THREE.MeshStandardMaterial({ color: mejaTier === 4 ? 0xfefce8 : 0x10b981 }));
+            plate.position.set(-0.45, 0.92, 0.05);
+            g.add(plate);
+          }
+          g.position.set(tx, 0.26, tz);
+          return g;
+        };
+
+        warungGroup.add(buildDiningSet(2.2, 0.55));
+        warungGroup.add(buildDiningSet(2.2, -1.65));
+
+        const seatY = mejaTier === 0 ? 0.45 : 0.78;
+        const buildSeatedPerson = (px, pz, shirtHex, hairHex, isHijab = false) => {
+          const p = new THREE.Group();
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.26), new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.75 }));
+          torso.position.y = seatY;
+          torso.castShadow = true;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), new THREE.MeshStandardMaterial({ color: 0xd9a074, roughness: 0.55 }));
+          head.position.y = seatY + 0.46;
+          const cap = new THREE.Mesh(
+            new THREE.SphereGeometry(0.185, 12, 10, 0, Math.PI * 2, 0, isHijab ? Math.PI * 0.78 : Math.PI * 0.55),
+            new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.85 })
+          );
+          cap.position.y = seatY + 0.48;
+          p.add(torso, head, cap);
+          p.position.set(px, 0.26, pz);
+          return p;
+        };
+
+        warungGroup.add(
+          buildSeatedPerson(1.45, 1.38, 0x1d4ed8, 0x18181b, false),
+          buildSeatedPerson(2.2, 1.38, 0xf5d0fe, 0xf472b6, true),
+          buildSeatedPerson(2.95, 1.38, 0x475569, 0x09090b, false)
+        );
+
+        const bin = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.26, 0.78, 14),
+          new THREE.MeshStandardMaterial({ color: bangunanTier === 5 ? 0xfacc15 : 0x1d4ed8, roughness: 0.45 })
+        );
+        bin.position.set(4.65, 0.65, 1.85);
+        bin.castShadow = true;
+        warungGroup.add(bin);
+
+        if (bangunanTier < 4) {
+          const tikar = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.1, 1.25),
+            new THREE.MeshStandardMaterial({ map: tikarTex, roughness: 0.9 })
+          );
+          tikar.rotation.x = -Math.PI / 2;
+          tikar.position.set(6.2, 0.28, 2.2);
+          warungGroup.add(tikar);
+        }
+
+        // 9. OPTIONAL 3D RAIN PARTICLES
+        let rainMesh = null;
+        if (isRaining) {
+          const rGeo = new THREE.BufferGeometry();
+          const rArr = [];
+          for (let i = 0; i < 320; i++) {
+            rArr.push((Math.random() - 0.5) * 20, Math.random() * 10, (Math.random() - 0.5) * 14);
+          }
+          rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rArr, 3));
+          rainMesh = new THREE.Points(rGeo, new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.14, transparent: true, opacity: 0.75 }));
+          scene.add(rainMesh);
+        }
+
+        let animId;
+        const clock = new THREE.Clock();
+        const animate = () => {
+          animId = requestAnimationFrame(animate);
+          const t = clock.getElapsedTime();
+
+          flame.scale.set(1 + Math.sin(t * 18) * 0.14, 1 + Math.cos(t * 22) * 0.22, 1);
+          steamBalls.forEach((sb, i) => {
+            sb.position.y += 0.015;
+            if (sb.position.y > 3.1) sb.position.y = 1.7 + (i % 2) * 0.15;
+          });
+
+          if (rainMesh) {
+            const pos = rainMesh.geometry.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+              let y = pos.getY(i) - 0.22;
+              if (y < 0.2) y = 9.5;
+              pos.setY(i, y);
+            }
+            pos.needsUpdate = true;
+          }
+
+          const baseYaw = cameraPreset === 'lobby' ? -0.18 + Math.sin(t * 0.22) * 0.09 : cameraPreset === 'decor' ? 0.12 : 0.0;
+          const yaw = baseYaw + dragRef.current.yaw;
+          const pitch = Math.max(-0.12, Math.min(0.35, (cameraPreset === 'play' ? 0.14 : 0.18) + dragRef.current.pitch));
+          const radius = cameraPreset === 'decor' ? 12.6 : cameraPreset === 'play' ? 10.8 : 12.2;
+          const focusX = cameraPreset === 'lobby' ? -0.8 : 0.6;
+          const focusY = bangunanTier >= 2 && cameraPreset === 'decor' ? 2.6 : 1.85;
+
+          camera.position.set(
+            focusX + Math.sin(yaw) * radius,
+            focusY + Math.sin(pitch) * radius * 0.55 + 1.2,
+            Math.cos(yaw) * radius
+          );
+          camera.lookAt(focusX, focusY, -0.5);
+          renderer.render(scene, camera);
+        };
+        animate();
+
+        const onResize = () => {
+          if (!el) return;
+          camera.aspect = el.clientWidth / Math.max(1, el.clientHeight);
+          camera.updateProjectionMatrix();
+          renderer.setSize(el.clientWidth, el.clientHeight);
+        };
+        window.addEventListener('resize', onResize);
+        return () => {
+          cancelAnimationFrame(animId);
+          window.removeEventListener('resize', onResize);
+          renderer.dispose();
+        };
+      }, [threeReady, decor, playerName, cameraPreset, isRaining]);
+
+      const onDown = (x) => {
+        if (!interactive) return;
+        dragRef.current.down = true;
+        dragRef.current.x = x;
+      };
+      const onMove = (x) => {
+        if (!interactive || !dragRef.current.down) return;
+        const dx = x - dragRef.current.x;
+        dragRef.current.x = x;
+        dragRef.current.yaw = Math.max(-1.15, Math.min(1.15, dragRef.current.yaw - dx * 0.008));
+      };
+      const onUp = () => { dragRef.current.down = false; };
+
+      return (
+        <div
+          ref={mountRef}
+          onMouseDown={(e) => onDown(e.clientX)}
+          onMouseMove={(e) => onMove(e.clientX)}
+          onMouseUp={onUp}
+          onMouseLeave={onUp}
+          onTouchStart={(e) => onDown(e.touches[0].clientX)}
+          onTouchMove={(e) => onMove(e.touches[0].clientX)}
+          onTouchEnd={onUp}
+          className={`${className} ${interactive ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'}`}
+        />
+      );
+    }
+
+    // ========================================================================
+    // 4. KOMPONEN ILUSTRASI SVG 2D (MAKANAN, ES TEH, PELANGGAN & THUMBNAIL)
+    // ========================================================================
+
+    function IngredientIcon({ id, size = 34 }) {
+      return (
+        <svg width={size} height={size} viewBox="0 0 48 48" className="shrink-0">
+          {id === 'nasi' && (
+            <g>
+              <path d="M8 26 C8 38, 40 38, 40 26 Z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="2.5" />
+              <ellipse cx="24" cy="24" rx="15" ry="9" fill="#fef3c7" stroke="#d97706" strokeWidth="2" />
+              <circle cx="19" cy="21" r="2" fill="#ffffff" />
+              <circle cx="26" cy="19" r="2.2" fill="#ffffff" />
+              <circle cx="30" cy="23" r="1.8" fill="#ffffff" />
+            </g>
+          )}
+          {id === 'mie' && (
+            <g>
+              <rect x="7" y="14" width="34" height="22" rx="8" fill="#facc15" stroke="#b45309" strokeWidth="2.5" />
+              <path d="M11 21 Q17 17, 24 21 T37 21" fill="none" stroke="#b45309" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M11 27 Q17 23, 24 27 T37 27" fill="none" stroke="#b45309" strokeWidth="2.5" strokeLinecap="round" />
+            </g>
+          )}
+          {id === 'telur' && (
+            <g>
+              <path d="M12 24 C10 14, 24 9, 34 14 C42 18, 40 34, 30 37 C19 40, 10 34, 12 24 Z" fill="#ffffff" stroke="#d6d3d1" strokeWidth="2.5" />
+              <circle cx="25" cy="24" r="8" fill="#f59e0b" stroke="#ea580c" strokeWidth="2" />
+              <circle cx="22.5" cy="21.5" r="2.2" fill="#fef08a" />
+            </g>
+          )}
+          {id === 'ayam' && (
+            <g>
+              <ellipse cx="28" cy="21" rx="12" ry="9" transform="rotate(-25 28 21)" fill="#b45309" stroke="#78350f" strokeWidth="2.5" />
+              <path d="M17 29 L10 36" stroke="#fef3c7" strokeWidth="5.5" strokeLinecap="round" />
+              <circle cx="9" cy="35" r="3" fill="#fef3c7" />
+              <circle cx="12" cy="38" r="3" fill="#fef3c7" />
+            </g>
+          )}
+          {id === 'pedas' && (
+            <g>
+              <path d="M14 34 C14 22, 26 14, 36 14 C35 28, 25 38, 14 34 Z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="2.5" />
+              <path d="M35 14 Q39 10, 40 7" fill="none" stroke="#16a34a" strokeWidth="3.5" strokeLinecap="round" />
+            </g>
+          )}
+        </svg>
+      );
+    }
+
+    function DishSVG({ base, toppings = [], burnt = false, size = 56 }) {
+      return (
+        <svg width={size} height={size} viewBox="0 0 64 64" className="shrink-0 drop-shadow">
+          <circle cx="32" cy="32" r="29" fill="#059669" stroke="#064e3b" strokeWidth="3" />
+          <circle cx="32" cy="32" r="23" fill="#ecfdf5" stroke="#10b981" strokeWidth="2" />
+          {burnt ? (
+            <g>
+              <circle cx="32" cy="32" r="18" fill="#27272a" />
+              <circle cx="26" cy="28" r="6" fill="#18181b" />
+              <circle cx="38" cy="35" r="5" fill="#18181b" />
+            </g>
+          ) : (
+            <g>
+              {base === 'nasi' && (
+                <g>
+                  <circle cx="32" cy="33" r="17" fill="#d97706" />
+                  <circle cx="28" cy="30" r="12" fill="#f59e0b" />
+                  <circle cx="22" cy="38" r="3" fill="#22c55e" />
+                  <circle cx="42" cy="39" r="3" fill="#ef4444" />
+                </g>
+              )}
+              {base === 'mie' && (
+                <g>
+                  <circle cx="32" cy="33" r="17" fill="#ca8a04" />
+                  <path d="M18 28 Q26 22, 34 28 T46 28" fill="none" stroke="#fef08a" strokeWidth="3" strokeLinecap="round" />
+                  <path d="M18 35 Q26 29, 34 35 T46 35" fill="none" stroke="#fef08a" strokeWidth="3" strokeLinecap="round" />
+                  <path d="M20 41 Q28 36, 36 41 T44 41" fill="none" stroke="#fde047" strokeWidth="2.5" strokeLinecap="round" />
+                </g>
+              )}
+              {toppings.includes('telur') && (
+                <g transform="translate(18, 13)">
+                  <ellipse cx="14" cy="14" rx="11" ry="9" fill="#ffffff" stroke="#e7e5e4" strokeWidth="1.5" />
+                  <circle cx="14" cy="14" r="5" fill="#f59e0b" />
+                </g>
+              )}
+              {toppings.includes('ayam') && (
+                <g transform="translate(26, 26)">
+                  <ellipse cx="12" cy="10" rx="9" ry="6" transform="rotate(-20 12 10)" fill="#92400e" stroke="#451a03" strokeWidth="1.5" />
+                </g>
+              )}
+              {toppings.includes('pedas') && (
+                <g>
+                  <circle cx="22" cy="24" r="3.5" fill="#dc2626" />
+                  <circle cx="42" cy="25" r="3.5" fill="#dc2626" />
+                  <circle cx="32" cy="43" r="3.5" fill="#dc2626" />
+                </g>
+              )}
+            </g>
+          )}
+        </svg>
+      );
+    }
+
+    function EsTehSVG({ size = 48 }) {
+      return (
+        <svg width={size} height={size} viewBox="0 0 64 64" className="shrink-0 drop-shadow">
+          <line x1="38" y1="8" x2="32" y2="24" stroke="#ef4444" strokeWidth="4" strokeLinecap="round" />
+          <polygon points="18,18 46,18 42,56 22,56" fill="#92400e" stroke="#f8fafc" strokeWidth="3" />
+          <polygon points="20,24 44,24 41,53 23,53" fill="#b45309" />
+          <rect x="24" y="26" width="8" height="8" rx="1.5" fill="#e0f2fe" opacity="0.85" />
+          <rect x="34" y="30" width="7" height="7" rx="1.5" fill="#e0f2fe" opacity="0.85" />
+          <ellipse cx="32" cy="18" rx="14" ry="3.5" fill="#fde68a" opacity="0.8" />
+        </svg>
+      );
+    }
+
+    function CustomerAvatar({ type, angry = false, size = 56 }) {
+      return (
+        <svg width={size} height={size} viewBox="0 0 64 64" className="shrink-0 drop-shadow">
+          <path d="M12 62 C12 45, 52 45, 52 62 Z" fill={type.shirt} stroke="#0f172a" strokeWidth="2.5" />
+          {type.hat === 'hijab' && (
+            <path d="M14 34 C14 14, 50 14, 50 34 L52 54 L12 54 Z" fill="#be185d" stroke="#831843" strokeWidth="2" />
+          )}
+          <circle cx="32" cy="29" r="15" fill={type.skin} stroke="#0f172a" strokeWidth="2.5" />
+          {type.hat === 'helmet' && (
+            <path d="M15 26 C15 11, 49 11, 49 26 Z" fill="#15803d" stroke="#052e16" strokeWidth="2.5" />
+          )}
+          {type.hat === 'peci' && (
+            <rect x="18" y="10" width="28" height="11" rx="3" fill="#18181b" stroke="#09090b" strokeWidth="2" />
+          )}
+          {type.hat === 'glasses' && (
+            <g stroke="#1e293b" strokeWidth="2" fill="rgba(255,255,255,0.45)">
+              <circle cx="26" cy="29" r="4.5" />
+              <circle cx="38" cy="29" r="4.5" />
+              <line x1="30.5" y1="29" x2="33.5" y2="29" />
+            </g>
+          )}
+          <circle cx="26" cy="29" r="2" fill="#0f172a" />
+          <circle cx="38" cy="29" r="2" fill="#0f172a" />
+          {angry ? (
+            <g>
+              <line x1="22" y1="23" x2="29" y2="26" stroke="#7f1d1d" strokeWidth="2.5" />
+              <line x1="42" y1="23" x2="35" y2="26" stroke="#7f1d1d" strokeWidth="2.5" />
+              <path d="M26 39 Q32 34, 38 39" fill="none" stroke="#7f1d1d" strokeWidth="2.5" strokeLinecap="round" />
+            </g>
+          ) : (
+            <path d="M26 36 Q32 41, 38 36" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
+          )}
+        </svg>
+      );
+    }
+
+    function DecorItemThumbSVG({ catId, tier = 0, size = 62 }) {
+      return (
+        <svg width={size} height={size} viewBox="0 0 80 80" className="rounded-xl border-2 border-amber-900/40 shadow-inner shrink-0 bg-stone-900">
+          {catId === 'gerobak' && (
+            <g>
+              <rect width="80" height="80" fill="#0f172a" />
+              <rect x="12" y="36" width="56" height="24" rx="4" fill={tier === 0 ? '#78350f' : tier === 1 ? '#0369a1' : tier === 2 ? '#e7e5e4' : tier === 3 ? '#cbd5e1' : '#064e3b'} stroke={tier === 4 ? '#facc15' : '#1e293b'} strokeWidth="2.5" />
+              <rect x="18" y="16" width="44" height="20" rx="2" fill={tier === 4 ? '#facc15' : '#bae6fd'} opacity={tier === 4 ? 0.95 : 0.65} />
+              <rect x="18" y="42" width="44" height="9" rx="2" fill={tier === 2 ? '#059669' : tier === 3 ? '#0f172a' : '#fef08a'} />
+              {tier <= 1 ? (
+                <>
+                  <circle cx="24" cy="64" r="7" fill="#18181b" stroke="#94a3b8" strokeWidth="2" />
+                  <circle cx="56" cy="64" r="7" fill="#18181b" stroke="#94a3b8" strokeWidth="2" />
+                </>
+              ) : (
+                <rect x="10" y="60" width="60" height="7" rx="2" fill={tier === 4 ? '#facc15' : '#94a3b8'} />
+              )}
+            </g>
+          )}
+          {catId === 'meja' && (
+            <g>
+              <rect width="80" height="80" fill="#1c1917" />
+              {tier === 0 ? (
+                <>
+                  <rect x="6" y="54" width="68" height="16" rx="3" fill="#ef4444" />
+                  <rect x="6" y="58" width="68" height="4" fill="#facc15" />
+                  <rect x="6" y="64" width="68" height="4" fill="#22c55e" />
+                  <rect x="18" y="40" width="44" height="7" rx="2" fill="#b45309" />
+                  <line x1="24" y1="47" x2="24" y2="56" stroke="#78350f" strokeWidth="3.5" />
+                  <line x1="56" y1="47" x2="56" y2="56" stroke="#78350f" strokeWidth="3.5" />
+                </>
+              ) : (
+                <>
+                  <rect x="12" y="28" width="56" height="10" rx="3" fill={tier === 1 ? '#dc2626' : tier === 2 ? '#f5f5f4' : tier === 3 ? '#92400e' : '#fefce8'} stroke={tier === 4 ? '#facc15' : '#1c1917'} strokeWidth="2" />
+                  <line x1="20" y1="38" x2="20" y2="66" stroke={tier === 4 ? '#facc15' : '#78350f'} strokeWidth="4" />
+                  <line x1="60" y1="38" x2="60" y2="66" stroke={tier === 4 ? '#facc15' : '#78350f'} strokeWidth="4" />
+                  <rect x="14" y="52" width="52" height="10" rx="3" fill={tier === 2 || tier === 4 ? '#059669' : '#b45309'} />
+                </>
+              )}
+            </g>
+          )}
+          {catId === 'tenda' && (
+            <g>
+              <rect width="80" height="80" fill="#0f172a" />
+              {tier === 0 && <rect x="6" y="14" width="68" height="20" rx="3" fill="#1d4ed8" />}
+              {tier === 1 && (
+                <>
+                  <rect x="6" y="14" width="17" height="20" fill="#dc2626" />
+                  <rect x="23" y="14" width="17" height="20" fill="#facc15" />
+                  <rect x="40" y="14" width="17" height="20" fill="#dc2626" />
+                  <rect x="57" y="14" width="17" height="20" fill="#facc15" />
+                </>
+              )}
+              {tier === 2 && (
+                <>
+                  <polygon points="4,34 40,10 76,34" fill="#b45309" stroke="#fef3c7" strokeWidth="2" />
+                  <rect x="8" y="34" width="64" height="5" fill="#fef3c7" />
+                </>
+              )}
+              {tier === 3 && (
+                <rect x="6" y="14" width="68" height="18" rx="2" fill="#292524" stroke="#d97706" strokeWidth="2.5" />
+              )}
+              {tier === 4 && (
+                <rect x="6" y="14" width="68" height="18" rx="3" fill="#064e3b" stroke="#facc15" strokeWidth="3" />
+              )}
+              <line x1="12" y1="36" x2="12" y2="70" stroke={tier === 4 ? '#facc15' : '#94a3b8'} strokeWidth="3.5" />
+              <line x1="68" y1="36" x2="68" y2="70" stroke={tier === 4 ? '#facc15' : '#94a3b8'} strokeWidth="3.5" />
+              <circle cx="40" cy="50" r="8" fill="#fef08a" opacity={tier === 0 ? 0.5 : 0.95} />
+            </g>
+          )}
+          {catId === 'bangunan' && (
+            <g>
+              <rect width="80" height="80" fill="#070b1a" />
+              {tier === 0 && (
+                <>
+                  <rect x="8" y="44" width="64" height="24" fill="#3f3f46" />
+                  <line x1="8" y1="68" x2="72" y2="68" stroke="#94a3b8" strokeWidth="4" />
+                </>
+              )}
+              {tier === 1 && (
+                <>
+                  <polygon points="6,30 40,14 74,30" fill="#b45309" />
+                  <rect x="10" y="30" width="60" height="24" fill="#fef3c7" />
+                  <rect x="10" y="54" width="60" height="16" fill="#10b981" />
+                  <rect x="18" y="36" width="16" height="26" fill="#fde047" stroke="#78350f" strokeWidth="2" />
+                  <rect x="44" y="36" width="18" height="14" fill="#fef08a" stroke="#78350f" strokeWidth="2" />
+                </>
+              )}
+              {tier === 2 && (
+                <>
+                  <path d="M6 20 Q20 34 40 30 Q60 34 74 20 L66 36 H14 Z" fill="#991b1b" stroke="#facc15" strokeWidth="2" />
+                  <rect x="12" y="36" width="56" height="34" fill="#fefce8" />
+                  <rect x="18" y="44" width="16" height="20" fill="#fde047" />
+                  <rect x="46" y="44" width="16" height="20" fill="#fde047" />
+                </>
+              )}
+              {tier === 3 && (
+                <>
+                  <polygon points="22,22 40,8 58,22" fill="#9a3412" />
+                  <polygon points="6,36 40,18 74,36" fill="#b45309" />
+                  <rect x="12" y="36" width="56" height="34" fill="#78350f" />
+                  <rect x="24" y="44" width="32" height="20" fill="#fde68a" />
+                </>
+              )}
+              {tier === 4 && (
+                <>
+                  <rect x="10" y="14" width="60" height="56" fill="#9a3412" stroke="#fed7aa" strokeWidth="2" />
+                  <rect x="18" y="22" width="16" height="14" fill="#fde68a" />
+                  <rect x="46" y="22" width="16" height="14" fill="#fde68a" />
+                  <rect x="18" y="46" width="44" height="16" fill="#fef08a" />
+                </>
+              )}
+              {tier === 5 && (
+                <>
+                  <rect x="8" y="12" width="64" height="58" fill="#064e3b" stroke="#facc15" strokeWidth="3" />
+                  <rect x="6" y="8" width="68" height="6" fill="#facc15" />
+                  <rect x="16" y="22" width="18" height="16" fill="#fef9c3" />
+                  <rect x="46" y="22" width="18" height="16" fill="#fef9c3" />
+                  <rect x="16" y="44" width="48" height="20" fill="#fef9c3" />
+                </>
+              )}
+            </g>
+          )}
+          {catId === 'spanduk' && (
+            <g>
+              <rect width="80" height="80" fill="#0f172a" />
+              <rect
+                x="8"
+                y="24"
+                width="64"
+                height="32"
+                rx="4"
+                fill={tier === 0 ? '#a16207' : tier === 1 ? '#fffbeb' : tier === 2 ? '#0f172a' : '#064e3b'}
+                stroke={tier === 0 ? '#451a03' : tier === 1 ? '#dc2626' : tier === 2 ? '#38bdf8' : '#facc15'}
+                strokeWidth="3"
+              />
+              <line x1="18" y1="37" x2="62" y2="37" stroke={tier === 1 ? '#dc2626' : '#facc15'} strokeWidth="4" strokeLinecap="round" />
+              <line x1="24" y1="47" x2="56" y2="47" stroke={tier === 1 ? '#1e3a8a' : '#ffffff'} strokeWidth="2.5" strokeLinecap="round" />
+            </g>
+          )}
+        </svg>
+      );
+    }
+
+    // ========================================================================
+    // 5. MAIN APPLICATION COMPONENT
+    // ========================================================================
+
+    function App() {
+      const [threeReady, setThreeReady] = useState(Boolean(window.THREE));
+      const [screen, setScreen] = useState('LOBBY');
+      const [profile, setProfile] = useState(loadProfile);
+      const [locationId, setLocationId] = useState('jalan_raya');
+      const [shiftDuration, setShiftDuration] = useState(120);
+      const [soundOn, setSoundOn] = useState(true);
+
+      const [decorTab, setDecorTab] = useState('bangunan');
+      const [previewDecor, setPreviewDecor] = useState(null);
+
+      const [editingName, setEditingName] = useState(false);
+      const [nameInput, setNameInput] = useState(profile.playerName);
+
+      const [isPaused, setIsPaused] = useState(false);
+      const [showRecipeModal, setShowRecipeModal] = useState(false);
+      const [timeLeft, setTimeLeft] = useState(120);
+      const [lives, setLives] = useState(5);
+      const [omzet, setOmzet] = useState(0);
+      const [servedCount, setServedCount] = useState(0);
+      const [combo, setCombo] = useState(0);
+      const [maxCombo, setMaxCombo] = useState(0);
+      const [toast, setToast] = useState(null);
+
+      const [woks, setWoks] = useState([
+        { base: null, progress: 0, status: 'empty' },
+        { base: null, progress: 0, status: 'empty' },
+      ]);
+      const [plates, setPlates] = useState([null, null]);
+      const [customers, setCustomers] = useState([null, null, null]);
+      const [pengamenActive, setPengamenActive] = useState(false);
+      const [tendaBocor, setTendaBocor] = useState(0);
+      const [summaryData, setSummaryData] = useState(null);
+
+      const uidRef = useRef(1);
+      const omzetRef = useRef(0);
+      const servedRef = useRef(0);
+      const maxComboRef = useRef(0);
+
+      useEffect(() => {
+        if (window.THREE) {
+          setThreeReady(true);
+        } else {
+          const check = setInterval(() => {
+            if (window.THREE) {
+              setThreeReady(true);
+              clearInterval(check);
+            }
+          }, 150);
+          return () => clearInterval(check);
+        }
+      }, []);
+
+      useEffect(() => {
+        sfx.muted = !soundOn;
+      }, [soundOn]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+        } catch (e) {}
+      }, [profile]);
+
+      const location = LOCATIONS.find((l) => l.id === locationId) || LOCATIONS[1];
+      const warungRank = getWarungRank(profile.decor);
+      const cookSpeedBonus = [1.0, 1.12, 1.24, 1.36, 1.5][profile.decor.gerobak || 0] || 1.0;
+      const patienceBonus = [1.0, 1.1, 1.2, 1.3, 1.42][profile.decor.tenda || 0] || 1.0;
+      const tipBonusMult = [1.0, 1.12, 1.25, 1.38, 1.55][profile.decor.meja || 0] || 1.0;
+
+      const showToast = useCallback((msg, tone = 'amber') => {
+        setToast({ msg, tone, id: Date.now() + Math.random() });
+      }, []);
+
+      const spawnCustomer = useCallback(() => {
+        setCustomers((prev) => {
+          const emptyIdx = prev.findIndex((c) => c === null);
+          if (emptyIdx === -1) return prev;
+          const cType = CUSTOMER_TYPES[Math.floor(Math.random() * CUSTOMER_TYPES.length)];
+          const recipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
+          const maxPat = cType.patience * location.patienceMult * patienceBonus;
+          const next = [...prev];
+          next[emptyIdx] = {
+            uid: uidRef.current++,
+            type: cType,
+            recipe,
+            patience: maxPat,
+            maxPatience: maxPat,
+          };
+          return next;
+        });
+      }, [location.patienceMult, patienceBonus]);
+
+      const finishShift = useCallback((survived) => {
+        const finalOmzet = omzetRef.current;
+        const finalServed = servedRef.current;
+        const finalMaxCombo = maxComboRef.current;
+        const stars = finalOmzet >= 160000 ? 3 : finalOmzet >= 85000 ? 2 : finalServed >= 2 ? 1 : 0;
+        const gainedPts = Math.round(finalOmzet / 450) + finalServed * 15 + finalMaxCombo * 12 + stars * 40;
+        const gainedXp = 35 + finalServed * 14 + stars * 25;
+
+        setProfile((prev) => {
+          let xp = prev.xp + gainedXp;
+          let level = prev.level;
+          while (xp >= level * 120) {
+            xp -= level * 120;
+            level += 1;
+          }
+          return {
+            ...prev,
+            level,
+            xp,
+            cash: prev.cash + finalOmzet,
+            totalOmzet: prev.totalOmzet + finalOmzet,
+            points: prev.points + gainedPts,
+            shiftsPlayed: prev.shiftsPlayed + 1,
+          };
+        });
+
+        setSummaryData({
+          survived,
+          omzet: finalOmzet,
+          served: finalServed,
+          maxCombo: finalMaxCombo,
+          stars,
+          gainedPts,
+          gainedXp,
+        });
+        setScreen('SUMMARY');
+      }, []);
+
+      const startShift = () => {
+        sfx.click();
+        omzetRef.current = 0;
+        servedRef.current = 0;
+        maxComboRef.current = 0;
+        setTimeLeft(shiftDuration);
+        setLives(5);
+        setOmzet(0);
+        setServedCount(0);
+        setCombo(0);
+        setMaxCombo(0);
+        setWoks([
+          { base: null, progress: 0, status: 'empty' },
+          { base: null, progress: 0, status: 'empty' },
+        ]);
+        setPlates([null, null]);
+        setCustomers([null, null, null]);
+        setPengamenActive(false);
+        setTendaBocor(0);
+        setIsPaused(false);
+        setShowRecipeModal(false);
+        setScreen('PLAY');
+        setTimeout(() => spawnCustomer(), 300);
+      };
+
+      // Main 100ms Gameplay Tick
+      useEffect(() => {
+        if (screen !== 'PLAY' || isPaused || showRecipeModal) return;
+
+        const tick = setInterval(() => {
+          setWoks((prev) =>
+            prev.map((w, idx) => {
+              if (w.status === 'empty' || w.status === 'burnt') return w;
+              const rainSlow = idx === 0 && tendaBocor > 0 ? 0.45 : 1.0;
+              const step = 3.2 * cookSpeedBonus * rainSlow;
+              const nextProg = w.progress + step;
+              if (w.status === 'cooking' && nextProg >= 100) {
+                sfx.ding();
+                return { ...w, progress: 100, status: 'ready' };
+              }
+              if (w.status === 'ready') {
+                const burnProg = w.progress + 1.55;
+                if (burnProg >= 185) {
+                  sfx.burn();
+                  showToast(`Wajan ${idx === 0 ? 'Kiri' : 'Kanan'} GOSONG!`, 'rose');
+                  return { ...w, progress: 185, status: 'burnt' };
+                }
+                return { ...w, progress: burnProg };
+              }
+              return { ...w, progress: nextProg };
+            })
+          );
+
+          let lostHeart = 0;
+          setCustomers((prev) =>
+            prev.map((c) => {
+              if (!c) return null;
+              const drain = pengamenActive ? 0.21 : 0.1;
+              const nextPat = c.patience - drain;
+              if (nextPat <= 0) {
+                lostHeart += 1;
+                return null;
+              }
+              return { ...c, patience: nextPat };
+            })
+          );
+
+          if (lostHeart > 0) {
+            sfx.error();
+            setCombo(0);
+            showToast('Pembeli kabur kelamaan nunggu!', 'rose');
+            setLives((prev) => {
+              const nextL = prev - lostHeart;
+              if (nextL <= 0) {
+                setTimeout(() => finishShift(false), 120);
+                return 0;
+              }
+              return nextL;
+            });
+          }
+        }, 100);
+
+        return () => clearInterval(tick);
+      }, [screen, isPaused, showRecipeModal, cookSpeedBonus, pengamenActive, tendaBocor, showToast, finishShift]);
+
+      // Countdown Timer & Chaos Events (1s)
+      useEffect(() => {
+        if (screen !== 'PLAY' || isPaused || showRecipeModal) return;
+        const timer = setInterval(() => {
+          setTimeLeft((prev) => {
+            if (prev <= 1) {
+              clearInterval(timer);
+              finishShift(true);
+              return 0;
+            }
+            return prev - 1;
+          });
+
+          if (location.chaosRate > 0 && Math.random() < location.chaosRate * 0.08) {
+            if (!pengamenActive && Math.random() < 0.6) {
+              setPengamenActive(true);
+              showToast('Pengamen datang! Kasih Rp2.000 biar pembeli tenang.', 'amber');
+            } else if (location.id === 'pasar_malam' && tendaBocor === 0) {
+              setTendaBocor(3);
+              showToast('HUJAN! Tenda bocor mengenai Wajan Kiri!', 'sky');
+            }
+          }
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [screen, isPaused, showRecipeModal, location, pengamenActive, tendaBocor, showToast, finishShift]);
+
+      // Spawn Customer Interval
+      useEffect(() => {
+        if (screen !== 'PLAY' || isPaused || showRecipeModal) return;
+        const spawner = setInterval(() => {
+          spawnCustomer();
+        }, location.spawnMs);
+        return () => clearInterval(spawner);
+      }, [screen, isPaused, showRecipeModal, location.spawnMs, spawnCustomer]);
+
+      // Kitchen Actions
+      const handleAddBase = (baseId) => {
+        const emptyWok = woks.findIndex((w) => w.status === 'empty');
+        if (emptyWok === -1) {
+          sfx.error();
+          showToast('Kedua wajan sedang dipakai!', 'rose');
+          return;
+        }
+        sfx.sizzle();
+        setWoks((prev) =>
+          prev.map((w, i) => (i === emptyWok ? { base: baseId, progress: 0, status: 'cooking' } : w))
+        );
+      };
+
+      const handleTapWok = (wokIdx) => {
+        const w = woks[wokIdx];
+        if (w.status === 'empty' || w.status === 'cooking') return;
+        if (w.status === 'burnt') {
+          sfx.click();
+          setWoks((prev) => prev.map((x, i) => (i === wokIdx ? { base: null, progress: 0, status: 'empty' } : x)));
+          showToast('Masakan gosong dibuang.', 'stone');
+          return;
+        }
+        const emptyPlate = plates.findIndex((p) => p === null);
+        if (emptyPlate === -1) {
+          sfx.error();
+          showToast('Nampan piring penuh! Sajikan dulu.', 'rose');
+          return;
+        }
+        sfx.click();
+        setPlates((prev) => prev.map((p, i) => (i === emptyPlate ? { base: w.base, toppings: [] } : p)));
+        setWoks((prev) => prev.map((x, i) => (i === wokIdx ? { base: null, progress: 0, status: 'empty' } : x)));
+      };
+
+      const handleAddTopping = (toppingId) => {
+        const targetPlate = plates.findIndex((p) => p !== null && !p.toppings.includes(toppingId));
+        if (targetPlate === -1) {
+          sfx.error();
+          showToast('Taruh Nasi/Mie matang ke piring dulu!', 'rose');
+          return;
+        }
+        sfx.click();
+        setPlates((prev) =>
+          prev.map((p, i) => (i === targetPlate ? { ...p, toppings: [...p.toppings, toppingId] } : p))
+        );
+      };
+
+      const serveCustomer = (custIdx, earnedBase) => {
+        const cust = customers[custIdx];
+        if (!cust) return;
+        const patRatio = cust.patience / cust.maxPatience;
+        const tip = patRatio > 0.5 ? Math.round(earnedBase * 0.25 * cust.type.tipMult * tipBonusMult) : 0;
+        const nextCombo = combo + 1;
+        const comboBonus = nextCombo >= 3 ? 2000 * nextCombo : 0;
+        const totalPay = Math.round(earnedBase * location.payMult) + tip + comboBonus;
+
+        omzetRef.current += totalPay;
+        servedRef.current += 1;
+        if (nextCombo > maxComboRef.current) {
+          maxComboRef.current = nextCombo;
+          setMaxCombo(nextCombo);
+        }
+
+        setOmzet(omzetRef.current);
+        setServedCount(servedRef.current);
+        setCombo(nextCombo);
+        setCustomers((prev) => prev.map((c, i) => (i === custIdx ? null : c)));
+        sfx.cash();
+        showToast(`+${formatRp(totalPay)}${tip > 0 ? ' (Termasuk Tip!)' : ''}`, 'emerald');
+      };
+
+      const handleServePlate = (plateIdx) => {
+        const plate = plates[plateIdx];
+        if (!plate) return;
+        const matchIdx = customers.findIndex((c) => c && matchDish(plate, c.recipe));
+        if (matchIdx === -1) {
+          sfx.error();
+          showToast('Belum ada pembeli yang pesan racikan ini!', 'rose');
+          return;
+        }
+        const cust = customers[matchIdx];
+        setPlates((prev) => prev.map((p, i) => (i === plateIdx ? null : p)));
+        serveCustomer(matchIdx, cust.recipe.price);
+      };
+
+      const handleDiscardPlate = (e, plateIdx) => {
+        e.stopPropagation();
+        sfx.click();
+        setPlates((prev) => prev.map((p, i) => (i === plateIdx ? null : p)));
+      };
+
+      const handleServeEsTeh = () => {
+        const matchIdx = customers.findIndex((c) => c && c.recipe.isDrink);
+        if (matchIdx === -1) {
+          sfx.error();
+          showToast('Belum ada yang pesan Es Teh Manis!', 'rose');
+          return;
+        }
+        serveCustomer(matchIdx, 6000);
+      };
+
+      const handleBuyOrEquip = (catId, tierIdx, item) => {
+        const ownedList = profile.ownedDecor[catId] || [0];
+        if (ownedList.includes(tierIdx)) {
+          sfx.click();
+          setProfile((prev) => ({
+            ...prev,
+            decor: { ...prev.decor, [catId]: tierIdx },
+          }));
+          setPreviewDecor(null);
+          return;
+        }
+        if (profile.cash < item.cost) {
+          sfx.error();
+          showToast('Saldo Kas belum cukup! Jualan lagi yuk.', 'rose');
+          return;
+        }
+        sfx.upgrade();
+        setProfile((prev) => ({
+          ...prev,
+          cash: prev.cash - item.cost,
+          points: prev.points + (item.pts || 0),
+          decor: { ...prev.decor, [catId]: tierIdx },
+          ownedDecor: {
+            ...prev.ownedDecor,
+            [catId]: [...(prev.ownedDecor[catId] || [0]), tierIdx],
+          },
+        }));
+        setPreviewDecor(null);
+        showToast(`Berhasil pasang ${item.name}!`, 'emerald');
+      };
+
+      const savePlayerName = () => {
+        const clean = nameInput.trim().toUpperCase().slice(0, 16) || 'BANG JAYA';
+        setProfile((prev) => ({ ...prev, playerName: clean }));
+        setNameInput(clean);
+        setEditingName(false);
+        sfx.click();
+      };
+
+      const activeDecorCat = DECOR_CATEGORIES.find((c) => c.id === decorTab) || DECOR_CATEGORIES[0];
+      const displayDecor3D = previewDecor || profile.decor;
+
+      const leaderboardRows = [
+        ...RIVAL_PLAYERS,
+        {
+          id: 'me',
+          name: profile.playerName,
+          city: 'Warung Kamu',
+          points: profile.points,
+          stars: warungRank.stars,
+          warung: warungRank.label,
+          isMe: true,
+        },
+      ].sort((a, b) => b.points - a.points);
+
+      const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+      return (
+        <div className="min-h-screen bg-stone-950 text-white font-sans select-none overflow-x-hidden">
+          {/* FLOATING TOAST */}
+          {toast && (
+            <div
+              key={toast.id}
+              className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs sm:text-sm font-black shadow-xl border-2 pointer-events-none ${
+                toast.tone === 'emerald'
+                  ? 'bg-emerald-500 text-stone-950 border-emerald-200'
+                  : toast.tone === 'rose'
+                    ? 'bg-rose-600 text-white border-rose-300'
+                    : toast.tone === 'sky'
+                      ? 'bg-sky-500 text-stone-950 border-sky-200'
+                      : 'bg-amber-400 text-stone-950 border-yellow-200'
+              }`}
+            >
+              {toast.msg}
+            </div>
+          )}
+
+          {/* SCREEN 1: LOBBY 3D MALAM DI TENDA */}
+          {screen === 'LOBBY' && (
+            <div className="relative w-full min-h-screen flex flex-col justify-between overflow-hidden">
+              <Warung3DScene
+                threeReady={threeReady}
+                decor={profile.decor}
+                playerName={profile.playerName}
+                cameraPreset="lobby"
+                interactive={true}
+                className="absolute inset-0 w-full h-full"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-stone-950/90 via-stone-950/40 to-stone-950/70 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-transparent to-stone-950/60 pointer-events-none" />
+
+              <div className="relative z-10 p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 bg-stone-950/85 border border-amber-500/40 rounded-2xl px-3.5 py-2 backdrop-blur-md">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-stone-950 text-lg">
+                    L{profile.level}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-black text-sm sm:text-base tracking-wide">{profile.playerName}</span>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${warungRank.badge}`}>
+                        {'★'.repeat(warungRank.stars)} {warungRank.label}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-amber-300 font-semibold">{getTitleForLevel(profile.level)}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="bg-stone-950/85 border border-emerald-500/40 rounded-xl px-3 py-1.5 backdrop-blur-md flex items-center gap-1.5">
+                    <Coins className="w-4 h-4 text-emerald-400" />
+                    <span className="font-black text-emerald-400 text-sm">{formatRp(profile.cash)}</span>
+                  </div>
+                  <div className="bg-stone-950/85 border border-yellow-400/40 rounded-xl px-3 py-1.5 backdrop-blur-md flex items-center gap-1.5">
+                    <Trophy className="w-4 h-4 text-yellow-400" />
+                    <span className="font-black text-yellow-300 text-sm">{profile.points} PTS</span>
+                  </div>
+                  <button
+                    onClick={() => setSoundOn((s) => !s)}
+                    className="p-2.5 rounded-xl bg-stone-950/85 border border-stone-700 hover:border-amber-400"
+                  >
+                    {soundOn ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4 text-stone-500" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="relative z-10 px-4 sm:px-8 pb-6 flex flex-col lg:flex-row items-start lg:items-end justify-between gap-6">
+                <div className="max-w-lg">
+                  <div className="inline-flex items-center gap-1.5 bg-amber-400 text-stone-950 text-[11px] font-black px-3 py-1 rounded-full mb-2">
+                    <Flame className="w-3.5 h-3.5" /> SIMULATOR WARUNG & RUMAH MAKAN 3D
+                  </div>
+                  <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-none text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)]">
+                    CHAOS WARUNG<br />
+                    <span className="text-amber-400">KAKI LIMA</span>
+                  </h1>
+                  <p className="text-xs sm:text-sm text-stone-300 mt-2">
+                    Masak cepat, kumpulin omzet, lalu sulap gerobak pinggir jalan jadi Warteg, RM Padang, Pendopo Joglo, hingga Restoran Sultan 3D!
+                  </p>
+
+                  <div className="mt-5 flex flex-wrap gap-2.5">
+                    <button
+                      onClick={() => { sfx.click(); setScreen('RECIPE_PREP'); }}
+                      className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-stone-950 font-black text-base shadow-[0_5px_0_#9a3412] active:translate-y-0.5 flex items-center gap-2"
+                    >
+                      <Play className="w-5 h-5 fill-stone-950" /> MULAI JUALAN
+                    </button>
+                    <button
+                      onClick={() => { sfx.click(); setPreviewDecor(null); setScreen('DECOR'); }}
+                      className="px-5 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-[0_5px_0_#065f46] active:translate-y-0.5 flex items-center gap-2"
+                    >
+                      <Paintbrush className="w-4 h-4" /> DEKORASI 3D
+                    </button>
+                    <button
+                      onClick={() => { sfx.click(); setScreen('LEADERBOARD'); }}
+                      className="px-5 py-3.5 rounded-2xl bg-stone-900/90 hover:bg-stone-800 border border-stone-600 text-yellow-300 font-black text-sm flex items-center gap-2"
+                    >
+                      <Medal className="w-4 h-4" /> KLASEMEN
+                    </button>
+                  </div>
+                </div>
+
+                <div className="w-full lg:w-[420px] bg-stone-950/88 border border-stone-700/80 rounded-2xl p-4 backdrop-blur-md space-y-3">
+                  <div>
+                    <div className="text-[11px] font-black text-amber-400 uppercase mb-1.5">1. PILIH LOKASI JUALAN</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {LOCATIONS.map((loc) => (
+                        <button
+                          key={loc.id}
+                          onClick={() => { sfx.click(); setLocationId(loc.id); }}
+                          className={`p-2 rounded-xl border-2 text-left transition ${
+                            locationId === loc.id
+                              ? 'bg-amber-400/20 border-amber-400'
+                              : 'bg-stone-900/80 border-stone-800 hover:border-stone-600'
+                          }`}
+                        >
+                          <div className="font-black text-xs leading-tight">{loc.name}</div>
+                          <div className="text-[10px] text-stone-400 mt-0.5">{loc.subtitle}</div>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="text-[11px] text-stone-300 mt-1.5">{location.desc}</div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] font-black text-amber-400 uppercase mb-1.5">2. DURASI SHIFT</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {DURATION_OPTIONS.map((d) => (
+                        <button
+                          key={d.sec}
+                          onClick={() => { sfx.click(); setShiftDuration(d.sec); }}
+                          className={`py-2 rounded-xl text-xs font-black border-2 ${
+                            shiftDuration === d.sec
+                              ? 'bg-white text-stone-950 border-white'
+                              : 'bg-stone-900 text-stone-300 border-stone-800'
+                          }`}
+                        >
+                          {d.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="text-[10px] text-stone-400 text-center">Geser layar latar belakang untuk memutar kamera 3D warungmu!</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 2: HAFALAN BAHAN BAKU & RESEP */}
+          {screen === 'RECIPE_PREP' && (
+            <div className="min-h-screen bg-gradient-to-b from-stone-900 to-stone-950 p-4 sm:p-6 flex flex-col max-w-5xl mx-auto justify-center">
+              <div className="flex items-center justify-between mb-4">
+                <button onClick={() => setScreen('LOBBY')} className="flex items-center gap-1.5 text-sm font-bold text-stone-300 hover:text-white">
+                  <ChevronLeft className="w-5 h-5" /> Kembali
+                </button>
+                <span className={`text-xs font-black px-3 py-1 rounded-full ${location.badge}`}>
+                  {location.name} • {shiftDuration / 60} Menit
+                </span>
+              </div>
+
+              <div className="bg-stone-900/90 border-2 border-amber-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl">
+                <div className="flex items-center gap-2 text-amber-400 font-black text-xl sm:text-2xl mb-1">
+                  <BookOpen className="w-6 h-6" /> HAFALKAN BAHAN BAKU & MENU
+                </div>
+                <p className="text-xs sm:text-sm text-stone-300 mb-4">
+                  Cara masak: <b>1)</b> Tap <b>Nasi / Mie</b> masuk wajan → <b>2)</b> Tunggu matang, tap wajan pindah ke piring → <b>3)</b> Tambah topping sesuai pesanan → <b>4)</b> Tap piring untuk sajikan!
+                </p>
+
+                <div className="grid grid-cols-5 gap-2 mb-5">
+                  {INGREDIENTS.map((ing) => (
+                    <div key={ing.id} className={`rounded-2xl border-2 bg-gradient-to-b p-2 flex flex-col items-center ${ing.color}`}>
+                      <IngredientIcon id={ing.id} size={36} />
+                      <span className="font-black text-xs mt-1">{ing.label}</span>
+                      <span className="text-[9px] uppercase font-bold opacity-75">{ing.type === 'base' ? 'Wajan' : 'Topping'}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+                  {RECIPES.map((r) => (
+                    <div key={r.id} className="bg-stone-950 border border-stone-800 rounded-2xl p-3 flex flex-col items-center text-center">
+                      {r.isDrink ? <EsTehSVG size={48} /> : <DishSVG base={r.base} toppings={r.toppings} size={48} />}
+                      <div className="font-black text-xs mt-1.5 text-white">{r.name}</div>
+                      <div className="text-[10px] text-amber-300 font-semibold mt-0.5">
+                        {r.isDrink ? '1-Tap Dispenser' : [r.base, ...r.toppings].join(' + ').toUpperCase()}
+                      </div>
+                      <div className="text-[11px] font-black text-emerald-400 mt-1">{formatRp(r.price * location.payMult)}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  onClick={startShift}
+                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:brightness-110 text-stone-950 font-black text-lg shadow-[0_5px_0_#14532d] flex items-center justify-center gap-2"
+                >
+                  <Flame className="w-5 h-5" /> SIAP! BUKA WARUNG SEKARANG
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 3: DEKORASI RESTORAN 3D */}
+          {screen === 'DECOR' && (
+            <div className="min-h-screen bg-stone-950 flex flex-col">
+              <div className="px-4 py-3 bg-stone-900 border-b border-stone-800 flex items-center justify-between gap-3">
+                <button
+                  onClick={() => { sfx.click(); setPreviewDecor(null); setScreen('LOBBY'); }}
+                  className="flex items-center gap-1.5 font-black text-sm sm:text-base text-stone-200 hover:text-amber-400"
+                >
+                  <ChevronLeft className="w-5 h-5" /> DEKORASI 3D
+                </button>
+                <div className="flex items-center gap-2">
+                  <span className={`hidden sm:inline-block text-xs font-black px-2.5 py-1 rounded-full ${warungRank.badge}`}>
+                    {'★'.repeat(warungRank.stars)} {warungRank.label}
+                  </span>
+                  <div className="bg-stone-950 border border-emerald-500/50 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                    <Coins className="w-4 h-4 text-emerald-400" />
+                    <span className="font-black text-emerald-400 text-sm">{formatRp(profile.cash)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative w-full h-[38vh] min-h-[240px] max-h-[360px] bg-stone-950 border-b-2 border-amber-500/30">
+                <Warung3DScene
+                  threeReady={threeReady}
+                  decor={displayDecor3D}
+                  playerName={profile.playerName}
+                  cameraPreset="decor"
+                  interactive={true}
+                  className="w-full h-full"
+                />
+                <div className="absolute bottom-3 left-3 bg-black/70 border border-white/15 rounded-full px-3 py-1 text-[11px] font-bold text-stone-200 pointer-events-none">
+                  Geser 360° untuk lihat detail 3D
+                </div>
+                {previewDecor && (
+                  <div className="absolute top-3 right-3 flex items-center gap-2 bg-amber-400 text-stone-950 px-3 py-1 rounded-full text-xs font-black shadow-lg">
+                    <Eye className="w-3.5 h-3.5" /> MODE PREVIEW
+                    <button onClick={() => setPreviewDecor(null)} className="ml-1 bg-stone-950 text-white rounded-full p-0.5">
+                      <XIcon className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 p-4 max-w-5xl w-full mx-auto">
+                <div className="flex gap-2 overflow-x-auto pb-2 mb-3">
+                  {DECOR_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      onClick={() => { sfx.click(); setDecorTab(cat.id); }}
+                      className={`px-4 py-2 rounded-xl text-xs font-black whitespace-nowrap border-2 transition ${
+                        decorTab === cat.id
+                          ? 'bg-amber-400 text-stone-950 border-amber-300'
+                          : 'bg-stone-900 text-stone-300 border-stone-800 hover:border-stone-600'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="text-xs text-stone-400 font-semibold mb-3">{activeDecorCat.title}</div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {activeDecorCat.items.map((item, idx) => {
+                    const owned = (profile.ownedDecor[activeDecorCat.id] || [0]).includes(idx);
+                    const equipped = (profile.decor[activeDecorCat.id] || 0) === idx;
+                    const canAfford = profile.cash >= item.cost;
+
+                    return (
+                      <div
+                        key={item.name}
+                        className={`rounded-2xl p-3 border-2 flex items-center gap-3 transition ${
+                          equipped
+                            ? 'bg-emerald-950/50 border-emerald-400'
+                            : 'bg-stone-900 border-stone-800 hover:border-stone-600'
+                        }`}
+                      >
+                        <DecorItemThumbSVG catId={activeDecorCat.id} tier={idx} size={64} />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-black text-sm leading-tight truncate">{item.name}</div>
+                          <div className="text-[11px] text-amber-300 font-bold mt-0.5">{item.perk}</div>
+                          <div className="flex items-center gap-1.5 mt-2">
+                            <button
+                              onClick={() => {
+                                sfx.click();
+                                setPreviewDecor({ ...profile.decor, [activeDecorCat.id]: idx });
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-[11px] font-bold flex items-center gap-1"
+                            >
+                              <Eye className="w-3 h-3" /> Preview
+                            </button>
+
+                            {equipped ? (
+                              <span className="px-3 py-1.5 rounded-lg bg-emerald-500 text-stone-950 text-[11px] font-black flex items-center gap-1">
+                                <Check className="w-3 h-3" /> Terpasang
+                              </span>
+                            ) : owned ? (
+                              <button
+                                onClick={() => handleBuyOrEquip(activeDecorCat.id, idx, item)}
+                                className="px-3 py-1.5 rounded-lg bg-white text-stone-950 hover:bg-amber-200 text-[11px] font-black"
+                              >
+                                Pasang
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleBuyOrEquip(activeDecorCat.id, idx, item)}
+                                className={`px-3 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1 ${
+                                  canAfford
+                                    ? 'bg-amber-400 text-stone-950 hover:bg-amber-300'
+                                    : 'bg-stone-800 text-stone-500 cursor-not-allowed'
+                                }`}
+                              >
+                                {!canAfford && <Lock className="w-3 h-3" />}
+                                {formatRp(item.cost)}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 4: KLASEMEN ANTAR PLAYER */}
+          {screen === 'LEADERBOARD' && (
+            <div className="min-h-screen bg-stone-950 p-4 sm:p-6 max-w-3xl mx-auto flex flex-col">
+              <div className="flex items-center justify-between mb-4">
+                <button onClick={() => setScreen('LOBBY')} className="flex items-center gap-1.5 font-black text-base hover:text-amber-400">
+                  <ChevronLeft className="w-5 h-5" /> KLASEMEN JURAGAN KULINER
+                </button>
+                <div className="text-xs font-bold text-yellow-400">Poin Kamu: {profile.points} PTS</div>
+              </div>
+
+              <div className="bg-stone-900 border border-stone-800 rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-bold text-stone-400 uppercase">NAMA WARUNG / PLAYER</div>
+                  {editingName ? (
+                    <div className="flex items-center gap-2 mt-1">
+                      <input
+                        value={nameInput}
+                        onChange={(e) => setNameInput(e.target.value)}
+                        className="bg-stone-950 border border-amber-400 rounded-lg px-3 py-1 text-sm font-black uppercase"
+                      />
+                      <button onClick={savePlayerName} className="px-3 py-1 bg-emerald-500 text-stone-950 rounded-lg text-xs font-black">
+                        Simpan
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="font-black text-lg text-amber-400">{profile.playerName}</div>
+                  )}
+                </div>
+                {!editingName && (
+                  <button
+                    onClick={() => { setNameInput(profile.playerName); setEditingName(true); }}
+                    className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Ganti Nama
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                {leaderboardRows.map((row, idx) => (
+                  <div
+                    key={row.id}
+                    className={`rounded-2xl p-3.5 border-2 flex items-center justify-between ${
+                      row.isMe
+                        ? 'bg-amber-400/15 border-amber-400'
+                        : 'bg-stone-900 border-stone-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm ${
+                          idx === 0
+                            ? 'bg-yellow-400 text-stone-950'
+                            : idx === 1
+                              ? 'bg-stone-300 text-stone-950'
+                              : idx === 2
+                                ? 'bg-amber-700 text-white'
+                                : 'bg-stone-800 text-stone-400'
+                        }`}
+                      >
+                        #{idx + 1}
+                      </div>
+                      <div>
+                        <div className="font-black text-sm flex items-center gap-1.5">
+                          {row.name}
+                          {row.isMe && <span className="text-[10px] bg-amber-400 text-stone-950 px-1.5 py-0.5 rounded font-black">KAMU</span>}
+                        </div>
+                        <div className="text-[11px] text-stone-400">
+                          {row.city} • {'★'.repeat(row.stars)} {row.warung}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-black text-yellow-400 text-base">{row.points.toLocaleString('id-ID')}</div>
+                      <div className="text-[10px] text-stone-400 font-bold">POIN</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 5: GAMEPLAY */}
+          {screen === 'PLAY' && (
+            <div className="min-h-screen flex flex-col bg-stone-950">
+              <div className="relative z-40 px-3 py-2 bg-stone-950/95 border-b border-stone-800 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="bg-emerald-950/80 border border-emerald-500/50 rounded-xl px-3 py-1">
+                    <div className="text-[9px] text-emerald-300 font-bold uppercase">OMZET</div>
+                    <div className="font-black text-sm sm:text-base text-emerald-400 leading-none">{formatRp(omzet)}</div>
+                  </div>
+                  {combo >= 2 && (
+                    <div className="bg-amber-400 text-stone-950 rounded-xl px-2.5 py-1 font-black text-xs animate-bounce">
+                      COMBO x{combo}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="bg-stone-900 border border-amber-400/50 rounded-xl px-3 py-1 font-black text-amber-300 text-sm sm:text-base">
+                    {fmtTime(timeLeft)}
+                  </div>
+                  <div className="hidden sm:flex items-center gap-0.5 bg-stone-900 border border-rose-500/40 rounded-xl px-2.5 py-1.5 text-rose-500 text-xs">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <span key={i} className={i < lives ? 'opacity-100' : 'opacity-20'}>♥</span>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => setShowRecipeModal(true)}
+                    className="p-2 rounded-xl bg-stone-900 border border-stone-700 hover:border-amber-400 text-amber-400"
+                    title="Lihat Resep"
+                  >
+                    <BookOpen className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setSoundOn((s) => !s)}
+                    className="p-2 rounded-xl bg-stone-900 border border-stone-700"
+                  >
+                    {soundOn ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4 text-stone-500" />}
+                  </button>
+                  <button
+                    onClick={() => setIsPaused((p) => !p)}
+                    className="p-2 rounded-xl bg-stone-900 border border-stone-700"
+                  >
+                    <Pause className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="relative flex-1 min-h-[250px] flex flex-col justify-end overflow-hidden">
+                <Warung3DScene
+                  threeReady={threeReady}
+                  decor={profile.decor}
+                  playerName={profile.playerName}
+                  cameraPreset="play"
+                  isRaining={tendaBocor > 0}
+                  interactive={false}
+                  className="absolute inset-0 w-full h-full"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/25 to-stone-950/40 pointer-events-none" />
+
+                <div className="relative z-20 px-3 pt-2 flex flex-wrap gap-2 justify-center">
+                  {pengamenActive && (
+                    <button
+                      onClick={() => {
+                        sfx.cash();
+                        omzetRef.current = Math.max(0, omzetRef.current - 2000);
+                        setOmzet(omzetRef.current);
+                        setPengamenActive(false);
+                        showToast('Pengamen diberi Rp2.000 & pergi!', 'emerald');
+                      }}
+                      className="bg-amber-400 hover:bg-amber-300 text-stone-950 font-black text-xs px-4 py-2 rounded-full shadow-xl border-2 border-white flex items-center gap-1.5 animate-pulse"
+                    >
+                      <Music className="w-4 h-4" /> PENGAMEN! Tap Kasih Rp2.000
+                    </button>
+                  )}
+                  {tendaBocor > 0 && (
+                    <button
+                      onClick={() => {
+                        sfx.click();
+                        setTendaBocor((n) => Math.max(0, n - 1));
+                      }}
+                      className="bg-sky-400 hover:bg-sky-300 text-stone-950 font-black text-xs px-4 py-2 rounded-full shadow-xl border-2 border-white flex items-center gap-1.5 animate-bounce"
+                    >
+                      <CloudRain className="w-4 h-4" /> TENDA BOCOR! Tap Tambal ({tendaBocor}x)
+                    </button>
+                  )}
+                </div>
+
+                <div className="relative z-20 grid grid-cols-3 gap-2 sm:gap-4 px-3 pb-3 pt-2 max-w-5xl w-full mx-auto items-end">
+                  {customers.map((cust, slotIdx) => {
+                    if (!cust) {
+                      return (
+                        <div
+                          key={`empty-${slotIdx}`}
+                          className="h-24 rounded-2xl border border-dashed border-white/15 bg-black/25 flex items-center justify-center text-[11px] text-stone-400 font-semibold"
+                        >
+                          Menunggu Pembeli...
+                        </div>
+                      );
+                    }
+                    const pct = Math.max(0, Math.min(100, (cust.patience / cust.maxPatience) * 100));
+                    const angry = pct < 32;
+                    return (
+                      <div key={`cust-${cust.uid}`} className="flex items-end justify-center gap-1.5 sm:gap-2.5">
+                        <div className="flex flex-col items-center">
+                          <CustomerAvatar type={cust.type} angry={angry} size={58} />
+                          <div className="bg-stone-950/90 border border-stone-700 rounded-lg px-2 py-0.5 text-center -mt-1">
+                            <div className="font-black text-[10px] sm:text-xs leading-tight">{cust.type.name}</div>
+                            <div className="text-[8px] text-amber-300 font-bold">{cust.type.tag}</div>
+                          </div>
+                        </div>
+
+                        <div className="bg-white text-stone-950 rounded-2xl p-2 shadow-2xl border-2 border-amber-400 flex items-center gap-1.5 min-w-[100px] sm:min-w-[132px]">
+                          <div className="w-2 h-20 bg-stone-200 rounded-full overflow-hidden flex flex-col justify-end shrink-0">
+                            <div
+                              className={`w-full transition-all duration-100 ${
+                                pct > 55 ? 'bg-emerald-500' : pct > 30 ? 'bg-amber-400' : 'bg-rose-600'
+                              }`}
+                              style={{ height: `${pct}%` }}
+                            />
+                          </div>
+                          <div className="flex flex-col items-center flex-1 text-center">
+                            {cust.recipe.isDrink ? (
+                              <EsTehSVG size={40} />
+                            ) : (
+                              <DishSVG base={cust.recipe.base} toppings={cust.recipe.toppings} size={42} />
+                            )}
+                            <div className="font-black text-[10px] sm:text-[11px] leading-tight mt-0.5">{cust.recipe.name}</div>
+                            <div className="text-[9px] font-black text-emerald-700">
+                              {formatRp(cust.recipe.price * location.payMult)}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div
+                className={`relative z-30 kitchen-tier-${profile.decor.gerobak || 0} border-t-[5px] ${
+                  profile.decor.gerobak === 4 ? 'border-yellow-300' : 'border-white'
+                } shadow-[0_-8px_24px_rgba(0,0,0,0.4)] px-3 pt-3 pb-4`}
+              >
+                <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div className="md:col-span-5 bg-black/35 rounded-2xl p-2.5 border border-white/15">
+                    <div className="grid grid-cols-2 gap-2 mb-2">
+                      {woks.map((w, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => handleTapWok(idx)}
+                          className={`rounded-xl p-2 border-2 flex flex-col items-center justify-between min-h-[96px] transition active:scale-95 ${
+                            w.status === 'ready'
+                              ? 'bg-emerald-500/30 border-emerald-400 animate-pulse'
+                              : w.status === 'burnt'
+                                ? 'bg-rose-900/60 border-rose-500'
+                                : 'bg-stone-900/80 border-stone-700'
+                          }`}
+                        >
+                          <div className="text-[10px] font-black text-amber-300 uppercase">
+                            WAJAN {idx === 0 ? 'KIRI' : 'KANAN'} {idx === 0 && tendaBocor > 0 ? '💧' : ''}
+                          </div>
+                          {w.status === 'empty' ? (
+                            <Utensils className="w-7 h-7 text-stone-500 my-1" />
+                          ) : (
+                            <DishSVG base={w.base} burnt={w.status === 'burnt'} size={44} />
+                          )}
+                          <div className="w-full h-2 bg-stone-950 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full transition-all ${
+                                w.status === 'burnt' ? 'bg-rose-600' : w.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400'
+                              }`}
+                              style={{ width: `${Math.min(100, w.progress)}%` }}
+                            />
+                          </div>
+                          <div className="text-[9px] font-bold text-stone-200 mt-0.5">
+                            {w.status === 'empty'
+                              ? 'Tap Nasi / Mie'
+                              : w.status === 'cooking'
+                                ? 'Memasak...'
+                                : w.status === 'ready'
+                                  ? 'MATANG! Tap Piring'
+                                  : 'GOSONG! Tap Buang'}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {INGREDIENTS.filter((i) => i.type === 'base').map((ing) => (
+                        <button
+                          key={ing.id}
+                          onClick={() => handleAddBase(ing.id)}
+                          className={`rounded-xl py-2 px-3 border-2 bg-gradient-to-b flex items-center justify-center gap-2 font-black text-xs active:scale-95 shadow ${ing.color}`}
+                        >
+                          <IngredientIcon id={ing.id} size={28} /> + {ing.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-5 bg-black/35 rounded-2xl p-2.5 border border-white/15">
+                    <div className="grid grid-cols-2 gap-2 mb-2">
+                      {plates.map((plate, idx) => (
+                        <div
+                          key={idx}
+                          onClick={() => handleServePlate(idx)}
+                          className={`relative rounded-xl p-2 border-2 flex flex-col items-center justify-center min-h-[96px] cursor-pointer transition active:scale-95 ${
+                            plate
+                              ? 'bg-amber-100/20 border-amber-300 hover:bg-amber-100/30'
+                              : 'bg-stone-900/60 border-dashed border-stone-600'
+                          }`}
+                        >
+                          {plate ? (
+                            <>
+                              <button
+                                onClick={(e) => handleDiscardPlate(e, idx)}
+                                className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white"
+                                title="Buang piring"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                              <DishSVG base={plate.base} toppings={plate.toppings} size={50} />
+                              <div className="text-[10px] font-black text-white mt-0.5 text-center">
+                                {[plate.base, ...plate.toppings].join(' + ').toUpperCase()}
+                              </div>
+                              <div className="text-[9px] text-emerald-300 font-bold">Tap Sajikan!</div>
+                            </>
+                          ) : (
+                            <span className="text-xs font-bold text-stone-400">Piring {idx + 1}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      {INGREDIENTS.filter((i) => i.type === 'topping').map((ing) => (
+                        <button
+                          key={ing.id}
+                          onClick={() => handleAddTopping(ing.id)}
+                          className={`rounded-xl py-2 px-1.5 border-2 bg-gradient-to-b flex flex-col items-center justify-center font-black text-[11px] active:scale-95 shadow ${ing.color}`}
+                        >
+                          <IngredientIcon id={ing.id} size={26} />
+                          <span>+{ing.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-2 bg-black/35 rounded-2xl p-2.5 border border-white/15 flex">
+                    <button
+                      onClick={handleServeEsTeh}
+                      className="w-full rounded-xl bg-gradient-to-b from-sky-400 to-blue-600 hover:brightness-110 border-2 border-sky-200 p-2 flex flex-row md:flex-col items-center justify-center gap-2 text-white font-black text-xs shadow-lg active:scale-95"
+                    >
+                      <EsTehSVG size={48} />
+                      <div className="text-center leading-tight">
+                        <div>SAJIKAN</div>
+                        <div className="text-yellow-200">ES TEH</div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {isPaused && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                  <div className="bg-stone-900 border-2 border-amber-400 rounded-3xl p-6 w-full max-w-xs text-center space-y-3">
+                    <h3 className="text-2xl font-black text-amber-400">WARUNG DIJEDA</h3>
+                    <button onClick={() => setIsPaused(false)} className="w-full py-3 rounded-xl bg-emerald-500 text-stone-950 font-black">
+                      LANJUT MASAK
+                    </button>
+                    <button onClick={startShift} className="w-full py-3 rounded-xl bg-stone-800 font-bold flex items-center justify-center gap-1.5">
+                      <RotateCcw className="w-4 h-4" /> ULANG SHIFT
+                    </button>
+                    <button onClick={() => setScreen('LOBBY')} className="w-full py-3 rounded-xl bg-rose-600 font-bold flex items-center justify-center gap-1.5">
+                      <Home className="w-4 h-4" /> KELUAR KE LOBI
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {showRecipeModal && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                  <div className="bg-stone-900 border-2 border-amber-400 rounded-3xl p-5 w-full max-w-xl">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="font-black text-amber-400 flex items-center gap-2"><BookOpen className="w-5 h-5" /> BUKU RESEP CEPAT</h3>
+                      <button onClick={() => setShowRecipeModal(false)} className="p-1 bg-stone-800 rounded-lg"><XIcon className="w-4 h-4" /></button>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {RECIPES.map((r) => (
+                        <div key={r.id} className="bg-stone-950 border border-stone-800 rounded-xl p-2 flex flex-col items-center text-center">
+                          {r.isDrink ? <EsTehSVG size={36} /> : <DishSVG base={r.base} toppings={r.toppings} size={36} />}
+                          <div className="font-black text-[11px] mt-1">{r.name}</div>
+                          <div className="text-[9px] text-amber-300">{r.isDrink ? 'Es Teh' : [r.base, ...r.toppings].join('+').toUpperCase()}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SCREEN 6: LAPORAN OMZET AKHIR SHIFT */}
+          {screen === 'SUMMARY' && summaryData && (
+            <div className="min-h-screen bg-stone-950 flex items-center justify-center p-4">
+              <div className="bg-stone-900 border-2 border-amber-400 rounded-3xl p-6 w-full max-w-md text-center shadow-2xl">
+                <div className="text-xs font-black text-amber-400 uppercase tracking-widest">
+                  {summaryData.survived ? 'SHIFT SELESAI!' : 'WARUNG TUTUP LEBIH AWAL'}
+                </div>
+                <h2 className="text-3xl font-black mt-1">LAPORAN OMZET</h2>
+
+                <div className="flex justify-center gap-2 my-3">
+                  {[1, 2, 3].map((s) => (
+                    <Star
+                      key={s}
+                      className={`w-9 h-9 ${s <= summaryData.stars ? 'text-yellow-400 fill-yellow-400' : 'text-stone-700'}`}
+                    />
+                  ))}
+                </div>
+
+                <div className="bg-stone-950 border border-stone-800 rounded-2xl p-4 space-y-2 text-sm mb-5">
+                  <div className="flex justify-between">
+                    <span className="text-stone-400">Omzet Masuk Saldo Kas</span>
+                    <span className="font-black text-emerald-400">+{formatRp(summaryData.omzet)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-stone-400">Pembeli Dilayani</span>
+                    <span className="font-black">{summaryData.served} orang</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-stone-400">Max Combo</span>
+                    <span className="font-black text-amber-400">x{summaryData.maxCombo}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-stone-800 pt-2">
+                    <span className="text-stone-400">Poin Klasemen & XP</span>
+                    <span className="font-black text-yellow-300">+{summaryData.gainedPts} PTS • +{summaryData.gainedXp} XP</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    onClick={() => { sfx.click(); setPreviewDecor(null); setScreen('DECOR'); }}
+                    className="py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-black text-xs flex items-center justify-center gap-1.5"
+                  >
+                    <Paintbrush className="w-4 h-4" /> BELANJA DEKOR 3D
+                  </button>
+                  <button
+                    onClick={startShift}
+                    className="py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-black text-xs flex items-center justify-center gap-1.5"
+                  >
+                    <RotateCcw className="w-4 h-4" /> MAIN LAGI
+                  </button>
+                  <button
+                    onClick={() => { sfx.click(); setScreen('LEADERBOARD'); }}
+                    className="py-3 rounded-xl bg-stone-800 hover:bg-stone-700 font-bold text-xs flex items-center justify-center gap-1.5"
+                  >
+                    <Medal className="w-4 h-4 text-yellow-400" /> KLASEMEN
+                  </button>
+                  <button
+                    onClick={() => { sfx.click(); setScreen('LOBBY'); }}
+                    className="py-3 rounded-xl bg-stone-800 hover:bg-stone-700 font-bold text-xs flex items-center justify-center gap-1.5"
+                  >
+                    <Home className="w-4 h-4" /> KE LOBI
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    window.onload = function () {
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    };
+  </script>
+</body>
+</html>
